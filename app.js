@@ -544,7 +544,7 @@ function hello(step, message) {
     const li = (d, t) => el('li', {}, svg(d, 26, 22), el('span', { textContent: t })), skip = el('button', { className: 'link', textContent: 'Continue in the browser instead' }); skip.onclick = () => hello('pass');
     h.append(el('h1', { textContent: 'Put Pearlbox on your Home Screen' }), el('ul', { className: 'steps' }, li('M11 3V14M7 6.5L11 2.5L15 6.5M6 10H4.5V19H17.5V10H16', 'Tap Share in Safari'), li('M4 4H18V18H4ZM11 8V14M8 11H14', 'Choose Add to Home Screen, then Add'), li('M11 3A8 8 0 1 0 11.01 3M8 11L10.5 13.5L14.5 8.5', 'Open Pearlbox from its new icon')), skip);
   } else if (step === 'pass') {
-    const i = el('input', { className: 'field', type: 'password', id: 'pass', placeholder: 'Passcode', autocomplete: 'current-password', autocapitalize: 'off', enterKeyHint: 'go' }), b = el('button', { className: 'vi big', textContent: 'Continue', type: 'submit' }), f = el('form', {}, i, b); b.style.marginTop = '14px'; i.setAttribute('aria-label', 'Passcode');
+    const i = el('input', { className: 'field secret', type: 'text', id: 'pass', placeholder: 'Passcode', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, enterKeyHint: 'go' }), b = el('button', { className: 'vi big', textContent: 'Continue', type: 'submit' }), f = el('form', {}, i, b); b.style.marginTop = '14px'; i.setAttribute('aria-label', 'Passcode'); i.setAttribute('autocorrect', 'off');
     f.onsubmit = async (e) => {
       e.preventDefault(); const pass = i.value.trim(); if (!pass || b.disabled) return; b.disabled = true; b.textContent = 'Checking…'; err.textContent = '';
       S.auth = { pass, device: S.auth.device }; const r = await api('state', {}); b.disabled = false; b.textContent = 'Continue';
@@ -613,7 +613,15 @@ function wire() {
   for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del']) { const b = el('button', { textContent: k === 'del' ? '⌫' : k }); if (k === 'del') b.setAttribute('aria-label', 'Delete'); if (k === '.') b.setAttribute('aria-label', 'Decimal point'); b.onclick = () => key(k); $('keys').append(b); }
   // focusing a field must never leave the page shifted
   const typing = () => !!document.activeElement && document.activeElement.tagName === 'INPUT';
-  document.addEventListener('focusin', () => { if (typing()) $('stage').classList.add('typing'); }); document.addEventListener('focusout', () => setTimeout(() => $('stage').classList.toggle('typing', typing()), 280));
+  // iPhone slides the page by itself to show a field, so move only as far as is still needed
+  const room = () => {
+    if (!typing()) return; const v = window.visualViewport, f = document.activeElement; if (!v) return;
+    const at = (n) => { let y = 0; for (; n && n !== $('stage'); n = n.offsetParent) y += n.offsetTop; return y * scale; }, box_ = f.form || f;
+    const need = Math.max(0, Math.min(at(f) - 16, at(box_) + box_.offsetHeight * scale + 16 - v.height));
+    $('stage').style.setProperty('--kb', -need / scale + 'px'); document.documentElement.style.setProperty('--pan', v.offsetTop + 'px');
+  };
+  if (window.visualViewport) ['resize', 'scroll'].forEach(n => visualViewport.addEventListener(n, room));
+  document.addEventListener('focusin', () => { if (typing()) { room(); ['stage', 'bg'].forEach(n => $(n).classList.add('typing')); } }); document.addEventListener('focusout', () => setTimeout(() => ['stage', 'bg'].forEach(n => $(n).classList.toggle('typing', typing())), 280));
   const still = () => { if (typing()) return; for (const n of [document.scrollingElement, document.body, $('stage')]) if (n && (n.scrollTop || n.scrollLeft)) { n.scrollTop = 0; n.scrollLeft = 0; } if (scrollX || scrollY) scrollTo(0, 0); };
   document.addEventListener('scroll', still, true); document.addEventListener('focusout', () => setTimeout(still, 60));
   addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));

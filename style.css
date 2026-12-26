@@ -6,7 +6,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overflow:clip;overscroll-behavior:none;position:fixed;inset:0;width:100%;-webkit-text-size-adjust:100%}
 body{color:var(--ink);font:500 16px/1.35 'Inter Tight',system-ui,sans-serif;letter-spacing:-.01em;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-font-smoothing:antialiased;background:#d3cffc}
-#bg{position:fixed;inset:0;background:radial-gradient(85vw 85vw at 100% 24%,rgba(158,148,255,.62),rgba(158,148,255,0)),radial-gradient(72vw 77vw at 0% 70%,rgba(255,182,216,.66),rgba(255,182,216,0)),linear-gradient(180deg,#bdb8f8 0%,#d3cffc 48%,#e9e7fe 100%)}
+/* iPhone paints the status bar strip, and any gap under the keyboard, in the body colour. The top and bottom of the page melt into that colour so no line shows. */
+#bg{position:fixed;inset:0;background:linear-gradient(180deg,#d3cffc 0,rgba(211,207,252,0) 170px),linear-gradient(0deg,#d3cffc 0,rgba(211,207,252,0) 120px),radial-gradient(85vw 85vw at 100% 24%,rgba(158,148,255,.62),rgba(158,148,255,0)),radial-gradient(72vw 77vw at 0% 70%,rgba(255,182,216,.66),rgba(255,182,216,0)),linear-gradient(180deg,#bdb8f8 0%,#d3cffc 48%,#e9e7fe 100%)}
 #stage{position:absolute;top:0;left:0;width:390px;height:844px;transform-origin:0 0}
 [hidden]{display:none!important}
 h1,h2,p{margin:0;font-weight:inherit}
@@ -86,6 +87,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 
 /* sheets */
 #dim{position:absolute;inset:0 -300px;background:#3b3764;opacity:0;pointer-events:none;transition:opacity .35s}
+#dim{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 110px);mask-image:linear-gradient(180deg,transparent 0,#000 110px)}
 #dim.on{opacity:.16;pointer-events:auto}
 .sheet{position:absolute;left:0;right:0;bottom:-40px;border-radius:40px 40px 0 0;padding:12px 20px 70px;visibility:hidden;transform:translateY(105%);transition:transform .6s cubic-bezier(.25,1.12,.4,1),visibility .6s}
 .sheet.on{visibility:visible;transform:none}
@@ -144,9 +146,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 .link{height:44px;margin:8px auto 0;display:block;padding:0 14px;color:var(--on);text-decoration:underline;text-underline-offset:3px}
 
 /* make room for the keyboard */
-#hello,#splash{transition:transform .35s cubic-bezier(.2,.9,.3,1)}
-.typing #hello,.typing #splash{transform:translateY(-150px)}
-.typing .sheet.on{transform:translateY(-210px)}
+/* set in app.js while the keyboard is open. --pan follows the page when iPhone slides it, --kb keeps the field above the keyboard */
+#bg.typing{transform:translateY(var(--pan,0px))}
+#stage.typing{top:var(--pan,0px)}
+#hello{transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+#splash{transition:opacity .25s}
+.typing #hello,.typing .sheet.on{transform:translateY(var(--kb,0px))}
+.typing #splash{opacity:0}
+/* dots like a password box, but without iPhone's caps lock badge */
+.secret{-webkit-text-security:disc}
+input::-webkit-caps-lock-indicator{display:none!important}
 
 /* reveal */
 #reveal h1{position:absolute;left:24px;right:120px;top:62px;font-size:38px;line-height:41px;letter-spacing:-.025em;word-spacing:.08em;white-space:pre}
@@ -170,7 +179,7 @@ canvas.sp{position:absolute;touch-action:none;cursor:grab}
 #show{position:absolute;inset:0}
 #show .shift{position:absolute;left:0;right:0;top:var(--st,0px);height:844px}
 #show canvas{position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none}
-#night{position:absolute;inset:0 -300px;opacity:0;background:radial-gradient(420px 460px at 50% 32%,#4b37b8 0%,#2a1c7c 48%,#150d45 100%)}
+#night{position:absolute;inset:0 -300px;opacity:0;background:linear-gradient(180deg,#d3cffc 0,rgba(75,55,184,0) 64px),radial-gradient(420px 460px at 50% 32%,#4b37b8 0%,#2a1c7c 48%,#150d45 100%)}
 #skip{position:absolute;right:20px;top:58px;background:rgba(255,255,255,.18);color:#fff}
 
 /* opening */
@@ -186,3 +195,5 @@ canvas.sp{position:absolute;touch-action:none;cursor:grab}
 @media (orientation:landscape) and (max-height:480px){#flat{display:flex}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (prefers-reduced-transparency:reduce){.gl,.gs,.sheet.gl{background:#efedff;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+#skip{margin-top:44px}
