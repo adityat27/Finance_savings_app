@@ -8,6 +8,7 @@ html,body{margin:0;height:100%;overflow:hidden;overflow:clip;overscroll-behavior
 body{color:var(--ink);font:500 16px/1.35 'Inter Tight',system-ui,sans-serif;letter-spacing:-.01em;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-font-smoothing:antialiased;background:#d3cffc}
 #bg{position:fixed;inset:0;background:radial-gradient(85vw 85vw at 100% 24%,rgba(158,148,255,.62),rgba(158,148,255,0)),radial-gradient(72vw 77vw at 0% 70%,rgba(255,182,216,.66),rgba(255,182,216,0)),linear-gradient(180deg,#bdb8f8 0%,#d3cffc 48%,#e9e7fe 100%)}
 /* iPhone Home Screen apps can report 100% as shorter than the screen, which cuts off the bottom. 100vh is the full height there. */
+@media (display-mode:standalone){html,body,#bg{height:100vh;bottom:auto}}
 #stage{position:absolute;top:0;left:0;width:390px;height:844px;transform-origin:0 0}
 [hidden]{display:none!important}
 h1,h2,p{margin:0;font-weight:inherit}
