@@ -27,9 +27,12 @@ function fit() {
   const w = innerWidth, h = innerHeight;
   if (document.activeElement && document.activeElement.tagName === 'INPUT' && w === fit.w) return; // keyboard
   fit.w = w;
-  scale = Math.min(w / 390, h / 824);
   const probe = el('div'); probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)'; document.body.append(probe);
-  st = Math.max(0, Math.round(parseFloat(getComputedStyle(probe).paddingTop) / scale - 48)); probe.remove();
+  const safe = parseFloat(getComputedStyle(probe).paddingTop) || 0; probe.remove();
+  // With the standard iPhone status bar the app starts below it, so the 48px left for it in the design is not needed
+  const under = navigator.standalone === true && !safe;
+  scale = Math.min(w / 390, h / (under ? 780 : 824));
+  st = under ? -44 : Math.max(0, Math.round(safe / scale - 48));
   const s = $('stage').style; s.height = h / scale + 'px'; s.transform = 'translateX(' + (w - 390 * scale) / 2 + 'px) scale(' + scale + ')';
   document.documentElement.style.setProperty('--st', st + 'px');
 }
