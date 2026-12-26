@@ -31,11 +31,13 @@
 </head>
 <body>
 <div id="bg"></div>
+<div id="tint"></div>
 <div id="stage">
 
 <section id="hello" hidden></section>
 
 <main id="home" class="page" hidden>
+<canvas id="back" class="amb"></canvas>
 <div class="head">
 <button class="title" id="open-settings" aria-label="Settings"><h1>Our savings</h1><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 4.5L6 8L9.5 4.5"/></svg><span class="chip" id="chip" hidden>Test</span></button>
 <button class="gs pillbtn" id="undo" style="font-weight:500">Undo last</button>
@@ -51,6 +53,8 @@
 <div class="pane"><div class="ly strip" style="animation:glint 7s cubic-bezier(.5,0,.4,1) infinite"></div><div class="ly strip" data-h="sweep"></div></div>
 </div>
 <img class="ly lid" data-h="lid" src="img/lid.webp" alt="">
+<div class="ly full" data-h="idol" id="idolwrap"><button id="pals" aria-label="Say hello to your pearls"></button><button id="idol" aria-label="Meet Ganpati Bappa" hidden><i></i><img src="img/ganesh.webp" alt=""></button></div>
+<div class="ly full" data-h="lidx" id="lidx"></div>
 <div class="ly ring" data-h="halo"></div>
 <div class="ly full" data-h="locks" style="transform-origin:195px 321px"><div class="ly full" data-h="rattle" style="transform-origin:195px 258px"><div class="ly full" id="sway" style="transform-origin:195px 258px;animation:sway 2.6s ease-in-out infinite alternate"><div class="lockwrap">
 <img class="ly shack" data-h="shack" src="img/shack.webp" alt="">
@@ -58,13 +62,17 @@
 </div></div></div></div>
 </div>
 </div>
+<div id="floor"></div>
+<canvas id="front" class="amb"></canvas>
 <button id="shake" aria-label="Shake the box"></button>
+<div id="bubble" role="status" hidden></div>
 <button class="gs pillbtn wait" id="unsure" hidden>Entry not saved yet. Finish it</button>
 <div class="two" style="top:624px" id="cards"></div>
 </main>
 
 <main id="reveal" class="page" hidden>
 <h1 data-r="0" id="rtitle"></h1>
+<button class="gs pillbtn" id="notes-b" hidden>Notes</button>
 <button class="gs pillbtn" id="cur2" hidden></button>
 <div data-r="1" class="hero">
 <div class="sh"></div>
@@ -101,6 +109,7 @@
 <div id="type"><div class="keys" id="keys"></div><button class="vi big" id="save">Save</button></div>
 <div id="check" hidden>
 <div class="note" id="note"><b id="note-t"></b><p id="note-p"></p></div>
+<input class="field" id="note-in" placeholder="Seal a note with it (optional)" aria-label="Note" maxlength="80" autocomplete="off" enterkeyhint="done">
 <button class="vi big" id="seal">Seal it</button>
 <button class="gs big" id="change">Change amount</button>
 <button id="discard" hidden>Discard this entry</button>
@@ -109,6 +118,7 @@
 </section>
 
 <section id="set" class="sheet gl" role="dialog" aria-label="Settings"></section>
+<section id="more" class="sheet gl" role="dialog" aria-label="Details"></section>
 <section id="ask" class="sheet gl" role="dialog" aria-label="Please confirm"></section>
 
 <div id="pill" class="vi" aria-hidden="true"><span>Seal it</span></div>
@@ -133,6 +143,8 @@
 </div>
 </div>
 
+<div id="darshan" hidden></div>
+<div id="duo" hidden></div>
 <div id="toast" role="status" hidden></div>
 <div id="quiet" class="sr" role="status"></div>
 
@@ -149,6 +161,7 @@
 <div id="flat">Turn your phone upright</div>
 <script src="config.js"></script>
 <script src="glass.js"></script>
+<script src="more.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

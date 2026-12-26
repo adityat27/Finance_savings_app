@@ -1,9 +1,9 @@
 // Lets Pearlbox open quickly and without internet. It always asks GitHub for a newer version first.
 // Savings requests go straight to Google and are never stored here.
-const CACHE = 'pearlbox-1';
-const FILES = ['./', 'index.html', 'style.css', 'config.js', 'glass.js', 'app.js', 'manifest.webmanifest',
+const CACHE = 'pearlbox-2';
+const FILES = ['./', 'index.html', 'style.css', 'config.js', 'glass.js', 'more.js', 'app.js', 'manifest.webmanifest',
   'fonts/inter-tight-latin-wght-normal.woff2', 'fonts/inter-tight-latin-ext-wght-normal.woff2',
-  ...['box', 'box_t', 'lid', 'lock', 'shack', 'links', 'halo', 'stack', 'orbv', 'orbp', 'mark-body', 'mark-shackle'].map(n => 'img/' + n + '.webp')];
+  ...['arrow', 'box', 'box_t', 'day_a', 'day_b', 'diw_a', 'diw_b', 'diya', 'gan_a', 'gan_b', 'ganesh', 'gifts', 'halo', 'kandil', 'leaf', 'lid', 'links', 'lock', 'mari-o', 'mari-y', 'mark-body', 'mark-shackle', 'nap_a', 'nap_b', 'orbp', 'orbv', 'p-diya', 'p-gold', 'p-heart', 'p-modak', 'p-moon', 'p-snow', 'p-star', 'shack', 'snowcap', 'stack', 'sweets', 'tree', 'val_a', 'val_b', 'xm_a', 'xm_b'].map(n => 'img/' + n + '.webp')];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('pearlbox-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

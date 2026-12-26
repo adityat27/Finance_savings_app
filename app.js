@@ -1,6 +1,8 @@
 /* Pearlbox app. No libraries. Amounts are never kept on the phone once an entry is saved. */
 (() => {
 'use strict';
+// During an update a phone can briefly mix old and new files. Load once more, and it settles.
+if (typeof X === 'undefined' || !document.getElementById('pals')) { try { if (!sessionStorage.getItem('pb.again')) { sessionStorage.setItem('pb.again', '1'); location.reload(); } } catch (_) {} return; }
 const CFG = window.PEARLBOX || {}, $ = (id) => document.getElementById(id);
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('pb.' + k)); } catch (_) { return null; } },
@@ -15,7 +17,8 @@ const START_AT = Date.UTC(2026, 11, 31, 18, 30), OPEN_AT = Date.UTC(2027, 11, 30
 const S = {
   auth: store.get('auth') || {}, mode: store.get('mode') === 'test' ? 'test' : 'live', cur: store.get('cur') === 'USD' ? 'USD' : 'INR',
   tab: 'home', phase: null, counts: { a: 0, b: 0 }, names: { a: '', b: '' }, skew: 0, startAt: START_AT, openAt: OPEN_AT,
-  amt: '', step: 'type', busy: false, draft: store.get('draft'), open: false, totals: null, rcur: null, ready: false
+  amt: '', step: 'type', busy: false, draft: store.get('draft'), open: false, totals: null, rcur: null, ready: false,
+  v: 1, entries: null, days: [], opened: false, aloneAt: Date.UTC(2028, 0, 2, 18, 30), notes: []
 };
 const me = () => S.auth.person || 'a', other = () => (me() === 'a' ? 'b' : 'a');
 const nameOf = (p) => S.names[p] || (p === me() ? 'You' : 'Partner');
@@ -42,7 +45,7 @@ const SAY = {
   offline: 'No internet connection.', slow: 'The connection is too slow right now.', server: 'Google Sheets had a problem.', busy: 'Google Sheets is busy.',
   setup: 'The Google link is not set up correctly yet. Check config.js and the web app access setting.', no_passcode: 'No passcode has been set in the Google Sheet yet.',
   passcode: 'That passcode is not right.', wait: 'Too many wrong tries. Please wait 15 minutes.', not_started: 'Saving starts on 1 January 2027.', closed: 'This year’s box is already open, so nothing can be changed.',
-  sealed: 'Still sealed until 31 December.', amount: 'Please check the amount.', nothing: 'You have no entries to undo.', cancelled: 'That entry was discarded. Please enter it again.', name: 'Please enter a name.', bad_request: 'Something was not right. Please try again.'
+  sealed: 'Still sealed until 31 December.', together: 'This opens when you both hold your pearls.', too_many: 'That is the most special days it can keep.', amount: 'Please check the amount.', nothing: 'You have no entries to undo.', cancelled: 'That entry was discarded. Please enter it again.', name: 'Please enter a name.', bad_request: 'Something was not right. Please try again.'
 };
 const UNSURE = ['offline', 'slow', 'server', 'busy', 'setup']; // we cannot know whether the Sheet got it
 let reqNo = 0, applied = 0;
@@ -67,11 +70,12 @@ async function api(action, data) {
 function take(r) {
   if (r.device && r.device !== S.auth.device) { S.auth.device = r.device; if (S.auth.pass) store.set('auth', S.auth); }
   S.phase = r.phase; S.counts = r.counts; S.names = r.names; S.skew = r.now - Date.now(); S.startAt = r.startAt; S.openAt = r.openAt;
-  store.set('cache.' + S.mode, { phase: S.phase, counts: S.counts, names: S.names });
+  S.v = r.v || 1; S.entries = r.entries || null; S.days = r.days || []; S.opened = !!r.opened; if (r.aloneAt) S.aloneAt = r.aloneAt;
+  store.set('cache.' + S.mode, { phase: S.phase, counts: S.counts, names: S.names, v: S.v, entries: S.entries, days: S.days });
   if (r.pendingSaved && S.draft) { dropDraft(); toast('Your last entry was saved after all.'); }
   paintHome(); paintReveal();
 }
-function fromCache() { const c = store.get('cache.' + S.mode); S.counts = c ? c.counts : { a: 0, b: 0 }; if (c) { S.phase = c.phase; S.names = c.names; } }
+function fromCache() { const c = store.get('cache.' + S.mode); S.counts = c ? c.counts : { a: 0, b: 0 }; S.entries = c && c.entries || null; S.days = c && c.days || []; if (c) { S.phase = c.phase; S.names = c.names; S.v = c.v || 1; } }
 async function refresh(quietly) {
   if (!S.auth.person || S.busy) return;
   const r = await api('state', S.draft && S.draft.mode === S.mode ? { pendingId: S.draft.id } : {});
@@ -82,13 +86,14 @@ async function refresh(quietly) {
   }
   S.undoOp = null; box.sync();
   if (S.mode === 'live' && S.phase === 'open') openingDay();
+  if (S.v < 2) X.old();
 }
 
 /* ---------- small helpers ---------- */
 let toastT;
 function toast(text) { const t = $('toast'); clearTimeout(toastT); t.hidden = true; t.textContent = text; void t.offsetWidth; t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 2600 + text.length * 28); }
 const quiet = (t) => { $('quiet').textContent = t; };
-const sheets = ['add', 'set', 'ask'];
+const sheets = ['add', 'set', 'ask', 'more'];
 function sheet(id) {
   sheets.forEach(s => { const on = s === id; $(s).classList.toggle('on', on); $(s).inert = !on; });
   $('dim').classList.toggle('on', !!id); $('nav').classList.toggle('away', !!id); $('stage').classList.toggle('still', !!id);
@@ -121,12 +126,13 @@ const box = {
   count(k) { let n = 0; for (const b of this.balls) if (b.k === k) n++; return n; },
   order(a, b) { const out = [], n = a + b; let x = 0; for (let i = 0; i < n; i++) { const want = (i + 1) * a / n; if (x < a && (x < want - .35 || i - x >= b)) { out.push('a'); x++; } else out.push('b'); } return out; },
   fill(a, b, pour) {
-    const kinds = this.order(a, b), n = kinds.length, r = this.rad(n), wide = this.R - this.L - 2 * r, cols = Math.max(1, Math.floor(wide / (2.05 * r)) + 1), gap = cols > 1 ? wide / (cols - 1) : 0;
+    const known = S.entries && S.entries.length === a + b, kinds = known ? S.entries.map(e => e[0]) : this.order(a, b), n = kinds.length, r = this.rad(n), wide = this.R - this.L - 2 * r, cols = Math.max(1, Math.floor(wide / (2.05 * r)) + 1), gap = cols > 1 ? wide / (cols - 1) : 0;
     this.balls = kinds.map((k, i) => {
       const row = Math.floor(i / cols), x = this.L + r + (i % cols) * gap * .985 + (row % 2 ? r * .3 : 0) + ((i * 37) % 7) * .2;
       const y = pour ? 236 - row * 2.7 * r - (i % cols) * r * .9 : this.B - r - row * 1.9 * r;
       return { k, x: Math.min(this.R - r, x), y, px: Math.min(this.R - r, x), py: pour ? y - 1.4 : y, in: !pour };
     });
+    this.balls.forEach((o, i) => { o.skin = known ? X.skinOf(S.entries[i], i) : null; });
     if (!pour) for (let i = 0; i < (n > 150 ? 160 : 700); i++) this.step();
     this.paint();
   },
@@ -173,7 +179,7 @@ const box = {
     this.raf = requestAnimationFrame(tick);
   },
   async load() {
-    for (const [k, src] of [['a', 'img/orbv.webp'], ['b', 'img/orbp.webp']]) {
+    for (const [k, src] of [['a', 'img/orbv.webp'], ['b', 'img/orbp.webp'], ...X.skins.map(n => [n, 'img/p-' + n + '.webp'])]) {
       const im = new Image(); im.src = src; try { await im.decode(); } catch (_) { continue; }
       const c = el('canvas'); c.width = c.height = 192; const x = c.getContext('2d'), g = x.createRadialGradient(96, 112, 30, 96, 112, 80);
       g.addColorStop(0, 'rgba(58,40,160,.42)'); g.addColorStop(1, 'rgba(58,40,160,0)'); x.fillStyle = g; x.fillRect(0, 0, 192, 192); x.drawImage(im, 24, 24, 144, 144); this.sprites[k] = c;
@@ -185,12 +191,12 @@ const box = {
     if (c.width !== W) { c.width = W; c.height = H; }
     const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, -this.TOP * k); x.clearRect(0, this.TOP, 390, 440);
     const s = this.rad() * 2 * 192 / 144, a = f === undefined ? 1 : f;
-    for (const o of this.balls) { const p = this.sprites[o.k]; if (!p) continue; const y = o.py + (o.y - o.py) * a; if (y < 150) continue; x.globalAlpha = y < 215 ? (y - 150) / 65 : 1; x.drawImage(p, o.px + (o.x - o.px) * a - s / 2, y - s / 2, s, s); }
+    for (const o of this.balls) { const p = this.sprites[o.skin] || this.sprites[o.k]; if (!p) continue; const y = o.py + (o.y - o.py) * a; if (y < 150) continue; x.globalAlpha = y < 215 ? (y - 150) / 65 : 1; x.drawImage(p, o.px + (o.x - o.px) * a - s / 2, y - s / 2, s, s); }
     x.globalAlpha = 1;
   },
   part(n) { return document.querySelector('#home [data-h="' + n + '"]'); },
   track(name, total, keys, prop) { const e = this.part(name); if (e) this.anims.push(e.animate(keys.map(([ms, v, ez]) => ({ offset: Math.max(0, Math.min(1, ms / total)), [prop || 'transform']: v, easing: ez || 'linear' })), { duration: total, fill: 'both' })); },
-  clear() { this.anims.forEach(a => { a.onfinish = null; a.cancel(); }); this.anims = []; clearTimeout(this.tm); if (this.land) this.land(); },
+  clear() { this.gen = (this.gen || 0) + 1; this.anims.forEach(a => { a.onfinish = null; a.cancel(); }); this.anims = []; clearTimeout(this.tm); if (this.land) this.land(); },
   end(ms) { this.tm = setTimeout(() => this.clear(), ms); },
   /* unlock, lift the lid, close, click. Transform and opacity only */
   cycle(open, close, total, startOpen) {
@@ -199,6 +205,8 @@ const box = {
     this.track('shack', total, [...(s ? [[0, 'translateY(-16px)']] : [[0, N], [open, N, O], [open + 170, 'translateY(-16px)']]), [close + 240, 'translateY(-16px)', IN], [close + 330, N], z]);
     this.track('lid', total, [...(s ? [[0, up]] : [[0, N], [open + 90, N, M], [open + 390, up]]), [close - 40, up, IN], [close + 210, N, E], [close + 280, 'translateY(-2px)', IN], [close + 340, N], z]);
     this.track('lid', total, [...(s ? [[0, 0]] : [[0, 1], [open + 120, 1], [open + 350, 0]]), [close - 40, 0], [close + 110, 1], [total, 1]], 'opacity');
+    for (const n of ['lidx', 'idol']) this.track(n, total, [...(s ? [[0, up]] : [[0, N], [open + 90, N, M], [open + 390, up]]), [close - 40, up, IN], [close + 210, N, E], [close + 280, 'translateY(-2px)', IN], [close + 340, N], z]);
+    this.track('lidx', total, [...(s ? [[0, 0]] : [[0, 1], [open + 120, 1], [open + 350, 0]]), [close - 40, 0], [close + 110, 1], [total, 1]], 'opacity');
     this.track('body', total, [[0, N], [close + 200, N, E], [close + 270, 'scale(1.006,.988)', E], [close + 460, N], z]);
     this.track('locks', total, [...(s ? [[0, 'translateY(8px)']] : [[0, N], [open + 90, N, M], [open + 330, 'translateY(8px)']]), [close + 60, 'translateY(8px)', M], [close + 210, N], [close + 320, N, E], [close + 400, 'translateY(3px) scale(1.12,.94)', E], [close + 510, 'scale(.97,1.04)', E], [close + 660, N], z]);
     this.track('halo', total, [[0, 'scale(.4)'], [close + 330, 'scale(.4)', E], [close + 800, 'scale(1.5)'], [total, 'scale(1.5)']]);
@@ -208,10 +216,10 @@ const box = {
   fly(keys, opt) { for (const [id, k] of Object.entries(keys)) { const a = $(id).animate(k, { fill: 'none', ...opt }); this.anims.push(a); if (id === 'fy') this.flight = a; } },
   /* from the button, one clean toss into the box */
   toss(kind, top) {
-    this.clear();
-    this.land = () => { this.land = null; this.balls.push({ k: kind, x: 262, y: 286, px: 261.6, py: 281.4, in: false }); this.run(); };
+    this.clear(); const skin = X.todaySkin(); X.snd('whoosh'); if (!calm()) X.snd('lock', 1230);
+    this.land = () => { this.land = null; this.balls.push({ k: kind, skin, x: 262, y: 286, px: 261.6, py: 281.4, in: false }); this.run(); X.snd('clink', 120); X.cheer(kind); $('fo').style.backgroundImage = ''; };
     if (calm()) { this.land(); return; }
-    $('fo').className = 'ly orb ' + kind;
+    $('fo').className = 'ly orb ' + kind; if (skin) $('fo').style.backgroundImage = 'url(img/p-' + skin + '.webp)';
     const T = 70, UP = 470, DN = 185, ALL = T + UP + DN, at = (ms) => ms / ALL, y = top - st;
     this.fly({
       fo: [{ offset: 0, opacity: 1, transform: 'scale(1.26)', easing: 'ease-out' }, { offset: at(T), opacity: 1, transform: 'scale(1.32,1.16)', easing: 'cubic-bezier(.3,0,.3,1)' }, { offset: at(T + 80), opacity: 1, transform: 'scale(1.16,1.34)', easing: 'cubic-bezier(.2,.6,.4,1)' }, { offset: at(T + UP), opacity: 1, transform: 'scale(1)' }, { offset: 1, opacity: 1, transform: 'scale(.98,1.03)' }],
@@ -223,10 +231,10 @@ const box = {
   },
   /* the other phone saved something: its pearl drops in from above */
   drop(kind, n) {
-    this.clear();
+    this.clear(); const mine = (S.entries || []).filter(e => e[0] === kind).slice(-n);
     if (calm()) { const { a, b } = S.counts; return this.fill(a, b); }
     this.cycle(0, 700 + n * 110, 1750 + n * 110);
-    for (let i = 0; i < n; i++) setTimeout(() => { const x = 150 + ((i * 61) % 100); this.balls.push({ k: kind, x, y: 170, px: x - .3, py: 167, in: false }); if (i === 0) this.run(); }, 330 + i * 110);
+    const gen = this.gen; for (let i = 0; i < n; i++) setTimeout(() => { if (gen !== this.gen) return; const x = 150 + ((i * 61) % 100); this.balls.push({ k: kind, skin: mine[i] ? X.skinOf(mine[i], i) : null, x, y: 170, px: x - .3, py: 167, in: false }); if (i === 0) { this.run(); X.cheer(kind); } X.snd('clink', 380); }, 330 + i * 110);
     this.end(1760 + n * 110);
   },
   takeOut(kind) {
@@ -234,13 +242,14 @@ const box = {
     const i = this.balls.map(o => o.k).lastIndexOf(kind); if (i < 0) return;
     const o = this.balls[i]; let gone = false; const out = () => { if (gone) return; gone = true; this.balls.splice(this.balls.indexOf(o), 1); this.run(); };
     if (calm()) return out();
-    $('fo').className = 'ly orb ' + kind; setTimeout(out, 370);
+    $('fo').className = 'ly orb ' + kind; $('fo').style.backgroundImage = o.skin ? 'url(img/p-' + o.skin + '.webp)' : ''; setTimeout(out, 370); setTimeout(() => { $('fo').style.backgroundImage = ''; }, 1040);
     const k = this.rad() / 23, opt = { duration: 640, delay: 370 }, X = (v) => ({ transform: 'translateX(' + v.toFixed(1) + 'px)' }), Y = (v) => ({ transform: 'translateY(' + v.toFixed(1) + 'px)' });
     this.fly({ fx: [X(o.x), X(262 + (o.x - 262) * .3)] }, { ...opt, easing: 'ease-out' }); this.fly({ fy: [Y(o.y), Y(206)] }, { ...opt, easing: 'cubic-bezier(.3,.1,.3,1)' });
     this.fly({ fo: [{ offset: 0, opacity: 1, transform: 'scale(' + k + ')' }, { offset: .66, opacity: 1, transform: 'scale(1.06)' }, { offset: 1, opacity: 0, transform: 'scale(.2)' }] }, opt);
     this.cycle(0, 960, 1950); this.end(1960);
   },
   shake(e) {
+    X.snd('rattle');
     const r = $('stage').getBoundingClientRect(), x = e && e.clientX ? (e.clientX - r.left) / scale : 195;
     for (const o of this.balls) { if (!o.in) continue; const f = Math.max(.25, 1 - Math.abs(o.x - x) / 190); o.py = o.y + 5.4 * f; o.px = o.x - (o.x - x) * .012 * f; }
     this.run();
@@ -267,7 +276,7 @@ const box = {
 /* ---------- Home ---------- */
 function paintHome() {
   const test = S.mode === 'test', phase = test ? 'saving' : S.phase || (nowIsh() < S.startAt ? 'before' : nowIsh() < S.openAt ? 'saving' : 'open');
-  $('chip').hidden = !test;
+  $('chip').hidden = !test; X.update();
   const d = daysTo(phase === 'before' ? S.startAt : S.openAt), word = d + (d === 1 ? ' day' : ' days');
   $('days').textContent = phase === 'open' ? 'It’s open' : word;
   $('until').textContent = phase === 'before' ? 'until we start saving' : phase === 'open' ? 'see what we saved on Reveal' : 'until we open it together';
@@ -276,7 +285,7 @@ function paintHome() {
   for (const p of ['a', 'b']) {
     const c = el('button', { className: 'card' }, el('div', { className: 'orb ' + p }), el('div', {}, el('div', { className: 'nm', textContent: nameOf(p) }), dots(p, 13, 6)));
     c.firstChild.style.cssText = 'width:44px;height:44px;flex:none'; c.lastChild.style.minWidth = 0; c.lastChild.lastChild.style.cssText += ';margin-top:8px;height:14px';
-    c.setAttribute('aria-label', nameOf(p) + (phase === 'open' ? '' : ', total hidden until 31 December')); c.onclick = () => tease(c); cards.append(c);
+    c.setAttribute('aria-label', nameOf(p) + (phase === 'open' ? '' : ', total hidden until 31 December')); if (S.v > 1) c.firstChild.append(X.tick(p)); c.onclick = () => { tease(c); if (S.v > 1) X.days(); }; cards.append(c);
   }
   $('unsure').hidden = !(S.draft && S.draft.mode === S.mode);
 }
@@ -299,8 +308,8 @@ const typed = () => { const [w, d] = S.amt.split('.'); return SIGN[S.cur] + Numb
 function openAdd() {
   if (S.mode === 'live' && (S.phase === 'before' || S.phase === 'open')) return toast(S.phase === 'before' ? 'Saving starts on 1 January. To practise, tap Our savings and turn on test mode.' : SAY.closed);
   if (S.tab !== 'home') go('home');
-  if (S.draft && S.draft.mode === S.mode) { S.amt = S.draft.amount; S.cur = S.draft.currency; S.step = 'check'; paintAdd(); trouble('This entry isn’t confirmed yet. Try again: it can’t be added twice.'); }
-  else { S.step = 'type'; S.amt = ''; paintAdd(); }
+  if (S.draft && S.draft.mode === S.mode) { S.amt = S.draft.amount; S.cur = S.draft.currency; $('note-in').value = S.draft.note || ''; S.step = 'check'; paintAdd(); trouble('This entry isn’t confirmed yet. Try again: it can’t be added twice.'); }
+  else { S.step = 'type'; S.amt = ''; $('note-in').value = ''; paintAdd(); }
   tabs('add'); sheet('add');
 }
 function closeAdd() { if (S.busy) return; sheet(null); tabs('home'); paintHome(); }
@@ -310,7 +319,7 @@ function paintAdd() {
   $('amount').style.fontSize = Math.min(64, 640 / Math.max(10, typed().length)) + 'px';
   $('type').hidden = c; $('check').hidden = !c; $('cur').hidden = c; $('menu').hidden = true; $('cur').setAttribute('aria-expanded', 'false');
   $('cur').replaceChildren(S.cur === 'INR' ? '₹ INR' : '$ USD', svg('M2.5 4.5L6 8L9.5 4.5', 12, 12));
-  if (c) { $('note').classList.remove('bad'); $('note-t').textContent = 'Check the amount'; $('note-p').textContent = 'Once it’s saved, neither of you will see it again until 31 December 2027.'; $('seal').textContent = 'Seal it'; $('discard').hidden = !S.draft; }
+  if (c) { $('note').classList.remove('bad'); $('note-t').textContent = 'Check the amount'; $('note-p').textContent = 'Once it’s saved, neither of you will see it again until 31 December 2027.'; $('seal').textContent = 'Seal it'; $('discard').hidden = !S.draft; $('note-in').hidden = S.v < 2; }
 }
 function trouble(text) { $('note-t').textContent = 'Not saved yet'; $('note-p').textContent = text; $('note').classList.remove('bad'); void $('note').offsetWidth; $('note').classList.add('bad'); $('seal').textContent = 'Try again'; $('discard').hidden = !S.draft; }
 function key(k) {
@@ -335,18 +344,18 @@ function hold(on, top) {
 async function seal() {
   if (S.busy) return;
   const amount = plain(); if (!(Number(amount) > 0)) { S.step = 'type'; return paintAdd(); }
-  S.busy = true; const lock = (b) => { ['change', 'add-x', 'discard'].forEach(i => { $(i).disabled = b; }); };
+  S.busy = true; $('note-in').blur(); const lock = (b) => { ['change', 'add-x', 'discard', 'note-in'].forEach(i => { $(i).disabled = b; }); };
   lock(true);
-  const old = S.draft && S.draft.mode === S.mode ? S.draft : null, same = old && old.amount === amount && old.currency === S.cur;
-  S.draft = { id: old ? old.id : uid(), rev: old ? old.rev + (same ? 0 : 1) : 1, mode: S.mode, person: old ? old.person : me(), amount, currency: S.cur };
+  const old = S.draft && S.draft.mode === S.mode ? S.draft : null, note = S.v > 1 ? $('note-in').value.trim().slice(0, 80) : '', same = old && old.amount === amount && old.currency === S.cur && (old.note || '') === note;
+  S.draft = { id: old ? old.id : uid(), rev: old ? old.rev + (same ? 0 : 1) : 1, mode: S.mode, person: old ? old.person : me(), amount, currency: S.cur, note };
   store.set('draft', S.draft); // kept only until the Sheet confirms, so nothing is lost if the app closes
   const top = holdAt(); hold(true, top);
-  const { id, rev, person, currency } = S.draft, [r] = await Promise.all([api('add', { id, rev, person, currency, amount }), wait(calm() ? 0 : 430)]);
+  const { id, rev, person, currency } = S.draft, [r] = await Promise.all([api('add', { id, rev, person, currency, amount, note }), wait(calm() ? 0 : 430)]);
   S.busy = false; lock(false);
   if (r.ok) {
-    dropDraft(); S.amt = '';
+    dropDraft(); S.amt = ''; $('note-in').value = '';
     (hold.a || []).forEach(a => a.cancel()); $('held').style.opacity = 0;
-    sheet(null); tabs('home'); paintHome(); box.toss(person, top + 29); quiet('Saved and sealed until 31 December');
+    sheet(null); tabs('home'); paintHome(); box.toss(person, top + 29); quiet('Saved and sealed until 31 December'); X.saved(person, !!note);
     setTimeout(() => { $('seal').style.opacity = 1; $('amount').textContent = ''; S.step = 'type'; }, 650); setTimeout(() => box.sync(), 2300);
     return;
   }
@@ -391,12 +400,12 @@ function settings() {
   if (wipe) wipe.onclick = async () => { wipe.disabled = true; const r = await api('clearTest', {}); wipe.disabled = false; if (!r.ok) return toast(SAY[r.error]); if (S.draft && S.draft.mode === 'test') dropDraft(); S.open = false; S.totals = null; sheet(null); paintHome(); paintReveal(); box.sync(true); toast('Test entries deleted.'); };
   const out = el('button', { className: 'row', textContent: 'Sign out of this phone' }); out.onclick = () => {
     if (S.draft) return toast('Finish or discard your unsaved entry first.');
-    ['auth', 'cache.live', 'cache.test', 'mode', 'totals'].forEach(k => store.set(k, null)); location.reload();
+    X.quit(); ['auth', 'cache.live', 'cache.test', 'mode', 'totals', 'notes', 'seen'].forEach(k => store.set(k, null)); location.reload();
   };
-  $('set').replaceChildren(...[bar('Settings', () => sheet(null)), label, input, sw, wipe, out].filter(Boolean)); sheet('set');
+  $('set').replaceChildren(...[bar('Settings', () => sheet(null)), label, input, ...X.rows(), sw, ...X.trySeasons(), wipe, out].filter(Boolean)); sheet('set');
 }
 function setMode(mode) {
-  S.mode = mode; store.set('mode', mode); S.open = false; S.totals = null; S.phase = null; applied = reqNo; glass.open = false; fromCache(); sheet(null); paintHome(); paintReveal();
+  S.mode = mode; store.set('mode', mode); S.open = false; S.totals = null; S.phase = null; X.force = null; applied = reqNo; glass.open = false; fromCache(); sheet(null); paintHome(); paintReveal();
   if (S.tab === 'home') box.pour(); refresh(); toast(mode === 'test' ? 'Test mode is on. Nothing here is real.' : 'Test mode is off. This is your real box.');
 }
 
@@ -415,7 +424,7 @@ function paintReveal() {
   $('rtitle').textContent = on ? 'What we saved\nin 2027' : 'Opens on\n31 December'; $('links').hidden = on; $('halo').hidden = !on;
   $('cur2').hidden = !(on && any('USD') && any('INR')); $('cur2').replaceChildren(S.rcur === 'USD' ? '$ USD' : '₹ INR', svg(I.swap, 16, 18)); $('cur2').setAttribute('aria-label', 'Show ' + (S.rcur === 'USD' ? 'rupees' : 'dollars'));
   const test = S.mode === 'test', live = S.phase === 'open';
-  $('go').replaceChildren(svg(on ? I.again : I.lock, 17, 18), on ? 'Replay' : test ? 'Try the reveal' : live ? 'Open the box' : 'Sealed');
+  $('go').replaceChildren(svg(on ? I.again : I.lock, 17, 18), on ? 'Replay' : test ? 'Try the reveal' : live ? (S.opened || S.v < 2 ? 'Open the box' : 'Open it together') : 'Sealed'); $('notes-b').hidden = !on || !S.notes.length;
   sums.textContent = '';
   for (const p of ['a', 'b']) {
     const orb = el('div', { className: 'orb ' + p }); orb.style.cssText = 'width:32px;height:32px;flex:none';
@@ -433,18 +442,24 @@ function fillNum(root, id, on, max, room, size, gap, top) {
   root.append(d);
 }
 async function pressGo() {
-  if (S.open) return show.play();
-  if (S.mode !== 'test' && S.phase !== 'open') { glass.poke(0, .7); const d = daysTo(S.openAt); return toast('Still sealed. It opens in ' + d + (d === 1 ? ' day.' : ' days.')); }
+  if (S.open) { X.snd('chime', 1500); return show.play(); }
+  const live = S.mode !== 'test';
+  if (live && S.phase !== 'open') { glass.poke(0, .7); const d = daysTo(S.openAt); return toast('Still sealed. It opens in ' + d + (d === 1 ? ' day.' : ' days.')); }
+  if (S.v > 1 && !(live && S.opened)) return X.duo();
+  openBox();
+}
+async function openBox() {
   if (S.busy) return; S.busy = true; $('go').disabled = true;
   const r = await api('reveal', {}); S.busy = false; $('go').disabled = false;
-  if (!r.ok) return toast(SAY[r.error]);
-  S.totals = r.totals; S.rcur = null; if (S.mode === 'live') { store.set('totals', r.totals); store.set('seen', true); }
-  box.sync(true); show.play();
+  if (!r.ok) { toast(SAY[r.error] || SAY.bad_request); return false; }
+  S.totals = r.totals; S.notes = r.notes || []; S.rcur = null; if (S.mode === 'live') { store.set('totals', r.totals); store.set('notes', S.notes); store.set('seen', true); }
+  box.sync(true); X.snd('chime', 1500); show.play(); return true;
 }
-/* On 31 December the ceremony starts by itself the first time each phone opens the app */
+/* On 31 December each phone goes to the opening by itself. Once opened, it shows the result straight away */
 async function openingDay() {
-  if (S.open || S.busy) return;
-  if (store.get('seen')) { const t = store.get('totals'); if (t) { S.totals = t; S.open = true; paintReveal(); } const r = await api('reveal', {}); if (r.ok) { S.totals = r.totals; store.set('totals', r.totals); S.open = true; paintReveal(); } return; }
+  if (S.open || S.busy || X.duoOn()) return;
+  if (store.get('seen')) { const t = store.get('totals'); if (t) { S.totals = t; S.notes = store.get('notes') || []; S.open = true; paintReveal(); } const r = await api('reveal', {}); if (r.ok) { S.totals = r.totals; S.notes = r.notes || []; store.set('totals', r.totals); store.set('notes', S.notes); S.open = true; paintReveal(); } return; }
+  if (openingDay.asked) return; openingDay.asked = true;
   if ($('add').classList.contains('on')) sheet(null);
   await wait(900); go('reveal'); await wait(700); pressGo();
 }
@@ -497,7 +512,7 @@ const show = {
     x.globalCompositeOperation = 'lighter';
     b.forEach((o, i) => {
       const j = nn[o.k]++, ph = j / tot[o.k] * 6.28318 + sp, e = io(E(1.85 + i * gap, 1.15)), Q = slot(o.k, ph), sx = o.x + shake, sy = o.y + by, mx = X0 + (sx - X0) * .35, u = 1 - e;
-      const px = u * u * sx + 2 * e * u * mx + e * e * Q[0], py = u * u * sy + 2 * e * u * 330 + e * e * Q[1], rr = (r + (slim - r) * e) * (1 + (Q[3] - 1) * e) * (.55 + .45 * m); draw.push([o.k, px, py, Q[2] * e, rr]);
+      const px = u * u * sx + 2 * e * u * mx + e * e * Q[0], py = u * u * sy + 2 * e * u * 330 + e * e * Q[1], rr = (r + (slim - r) * e) * (1 + (Q[3] - 1) * e) * (.55 + .45 * m); draw.push([o.skin && box.sprites[o.skin] ? o.skin : o.k, px, py, Q[2] * e, rr]);
       if (tail > .01) { const g = this.dot(o.k), step = Math.min(.12, 6.28318 / tot[o.k] / gn); for (let n = 1; n <= gn; n++) { const q = slot(o.k, ph - n * step), s = Math.max(9, rr) * (1.5 - n * .085); x.globalAlpha = tail * .5 * (1 - n / (gn + 1.5)); x.drawImage(g, q[0] - s, q[1] - s, 2 * s, 2 * s); } }
     });
     x.globalCompositeOperation = 'source-over'; x.globalAlpha = bk * (1 - E(5.1, .16));
@@ -555,7 +570,7 @@ function hello(step, message) {
   } else {
     let who = null; const pick = {}, i = el('input', { className: 'field', id: 'who-name', placeholder: 'Your name', maxLength: 14, autocomplete: 'off', enterKeyHint: 'done' }), b = el('button', { className: 'vi big', textContent: 'Open my box', type: 'submit' }), f = el('form', {}, i, b), row = el('div', { className: 'who' });
     i.setAttribute('aria-label', 'Your name'); b.style.marginTop = '14px'; b.disabled = true;
-    for (const p of ['a', 'b']) { const c = el('button', { type: 'button' }, el('div', { className: 'orb ' + p }), el('span', { textContent: S.names[p] || (p === 'a' ? 'Violet pearl' : 'Pink pearl') })); c.setAttribute('aria-pressed', 'false'); c.onclick = () => { who = p; for (const k in pick) pick[k].setAttribute('aria-pressed', String(k === p)); i.value = S.names[p] || ''; b.disabled = false; }; pick[p] = c; row.append(c); }
+    for (const p of ['a', 'b']) { const c = el('button', { type: 'button' }, el('img', { src: 'img/day_' + p + '.webp', alt: '' }), el('span', { textContent: S.names[p] || (p === 'a' ? 'Violet pearl' : 'Pink pearl') })); c.setAttribute('aria-pressed', 'false'); c.onclick = () => { who = p; for (const k in pick) pick[k].setAttribute('aria-pressed', String(k === p)); i.value = S.names[p] || ''; b.disabled = false; }; pick[p] = c; row.append(c); }
     f.onsubmit = async (e) => {
       e.preventDefault(); if (!who) { err.textContent = 'Choose your pearl first.'; return; } const name = i.value.trim(); if (!name) { err.textContent = SAY.name; return; }
       b.disabled = true; if (name !== S.names[who]) { const r = await api('name', { person: who, name }); if (!r.ok) { b.disabled = false; err.textContent = SAY[r.error]; return; } }
@@ -646,6 +661,7 @@ async function start() {
     m.animate([{ transform: 'none' }, { transform: m.style.transform }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }); $('hello').animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 340, fill: 'backwards', easing: 'cubic-bezier(.2,.9,.3,1)' });
   });
 }
+X.attach({ S, box, show, store, el, bar, sheet, go, toast, api, send, refresh, uid, wait, paintHome, openBox, nameOf, me, other, calm, nowIsh, daysTo, scale: () => scale, say: (e) => SAY[e] || SAY.bad_request });
 if (CFG.TESTING) window.PB = { S, box, show, get glass() { return glass; } };
 start();
 })();
