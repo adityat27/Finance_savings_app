@@ -267,17 +267,18 @@ const box = {
     if (!S.ready) return;
     const da = S.counts.a - this.count('a'), db = S.counts.b - this.count('b');
     if (!da && !db) return;
-    if (this.land) return void setTimeout(() => this.sync(), 1500);
+    if (this.land || this.hold) return void setTimeout(() => this.sync(), 1500);
     const n = da || db;
     if (!still && S.tab === 'home' && (!da || !db) && n > 0 && n <= 4) return this.drop(da ? 'a' : 'b', n);
     this.clear(); this.fill(S.counts.a, S.counts.b);
   },
   pour() {
     this.clear(); const n = S.counts.a + S.counts.b;
-    if (calm() || !n || n > 90) return this.fill(S.counts.a, S.counts.b);
-    this.fill(S.counts.a, S.counts.b, true); this.run();
-    const rows = Math.ceil(n / 5), t = Math.min(1500, 520 + rows * 85); this.cycle(0, t, t + 1000, true); this.end(t + 1010);
-  }
+    if (calm()) return this.fill(S.counts.a, S.counts.b);
+    if (!n || n > 90) this.fill(S.counts.a, S.counts.b); else { this.fill(S.counts.a, S.counts.b, true); this.run(); }
+    const t = this.pourTime(n); this.cycle(0, t, t + 1000, true); this.end(t + 1010);
+  },
+  pourTime(n) { return !n || n > 90 ? 600 : Math.min(1500, 600 + Math.ceil(n / 5) * 85); }
 };
 
 /* ---------- Home ---------- */
@@ -588,40 +589,46 @@ function hello(step, message) {
 }
 
 /* ---------- opening animation ---------- */
-const part = (n) => document.querySelector('[data-s="' + n + '"]');
-let openingA = [];
-function logo(still) { // the mark, resting above the first-launch screens
-  openingA.forEach(a => a.cancel()); openingA = []; $('splash').hidden = false; $('splash').style.pointerEvents = 'none'; part('ms').style.opacity = part('mb').style.opacity = 1; $('mark').style.transform = 'translateY(-195px) scale(.62)'; $('word').hidden = true;
-  if (still) return;
+const white = (on) => { $('white').classList.toggle('off', !on); const c = on ? '#ffffff' : '#d3cffc'; document.querySelector('meta[name=theme-color]').content = c; document.body.style.background = c; }; // the strip behind the clock follows along
+function logo() { // the stack, resting above the first-launch screens
+  $('splash').hidden = false; $('splash').style.pointerEvents = 'none'; $('mark').style.cssText = 'transform:translateY(-218px) scale(.62)'; white(false);
 }
 async function opening(ready) {
-  if (calm()) return ready();
-  const run = (e, k, o) => { const a = e.animate(k, { fill: 'both', ...o }); openingA.push(a); return a; }, out = 'cubic-bezier(.2,.9,.3,1)', arc = (x0, y0, x1) => { const k = []; for (let i = 0; i <= 20; i++) { const t = i / 20; k.push({ opacity: Math.min(1, t * 5), transform: 'translate(' + (x0 + (x1 - x0) * t).toFixed(1) + 'px,' + (y0 * (1 - t) - 120 * 4 * t * (1 - t) * .45).toFixed(1) + 'px) scale(' + (.8 + .2 * t).toFixed(3) + ')' }); } return k; };
-  // two pearls meet
-  run(part('a'), arc(-240, 150, -33), { duration: 520, easing: 'cubic-bezier(.3,.1,.6,1)' }); run(part('b'), arc(240, 150, 33), { duration: 520, easing: 'cubic-bezier(.3,.1,.6,1)' });
-  let skipped = false; const skip = new Promise(r => { $('splash').onpointerdown = () => { skipped = true; r(); }; }), rest = (ms) => (skipped ? null : Promise.race([wait(ms), skip]));
-  await rest(505);
-  // and become one, which locks
-  run(part('a'), [{ opacity: 1, transform: 'translate(-33px,0) scale(1)' }, { opacity: 0, transform: 'translate(0,0) scale(1.5)' }], { duration: 170 }); run(part('b'), [{ opacity: 1, transform: 'translate(33px,0) scale(1)' }, { opacity: 0, transform: 'translate(0,0) scale(1.5)' }], { duration: 170 });
-  run(part('mb'), [{ opacity: 0, transform: 'scale(.62)' }, { offset: .25, opacity: 1 }, { offset: .55, opacity: 1, transform: 'scale(1.09)' }, { offset: .78, opacity: 1, transform: 'scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'ease-out' });
-  run(part('ms'), [{ opacity: 0, transform: 'translateY(-74px)' }, { offset: .35, opacity: 1, transform: 'translateY(-58px)', easing: 'cubic-bezier(.5,0,.9,.5)' }, { offset: 1, opacity: 1, transform: 'none' }], { duration: 330, delay: 260 });
-  run($('mark'), [{ transform: 'none' }, { offset: .3, transform: 'translateY(5px) scale(1.05,.95)' }, { offset: .65, transform: 'translateY(-2px) scale(.985,1.02)' }, { transform: 'none' }], { duration: 380, delay: 590, fill: 'none', easing: 'ease-out' });
-  run(part('ring'), [{ opacity: 0, transform: 'scale(.55)' }, { offset: .12, opacity: .9 }, { opacity: 0, transform: 'scale(1.55)' }], { duration: 640, delay: 590, easing: out });
-  [...$('word').children].forEach((c, i) => run(c, [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 470 + i * 30, easing: 'cubic-bezier(.2,1.2,.35,1)' }));
-  await rest(1330); $('splash').onpointerdown = null; ready();
+  if (!calm() && !(S.auth.pass && S.auth.person)) await wait(700);
+  ready();
 }
 function enterHome() {
-  const S0 = $('splash'), fromHello = !$('hello').hidden; $('hello').hidden = true; $('home').hidden = S.tab !== 'home'; $('nav').hidden = false; tabs(S.tab); S.ready = true; paintHome(); paintReveal(); refresh(true);
-  if (calm()) { S0.hidden = true; return box.fill(S.counts.a, S.counts.b); }
-  // the mark flies to the box and becomes its lock while the pearls pour in
-  S0.style.pointerEvents = 'none'; const D = 620, lock = box.part('locks').parentElement, a0 = fromHello ? $('mark').style.transform : 'none'; if (fromHello) part('ms').style.opacity = part('mb').style.opacity = 1;
-  [...$('word').children].forEach((c) => c.animate([{ opacity: fromHello ? 0 : 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 240, fill: 'both' }));
-  const m = $('mark').animate([{ opacity: 1, transform: a0 }, { offset: .82, opacity: 1 }, { opacity: 0, transform: 'translateY(-89px) scale(.5)' }], { duration: D, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' });
-  lock.querySelector('[data-h="locks"]').animate([{ opacity: 0 }, { offset: .8, opacity: 0 }, { opacity: 1 }], { duration: D });
-  document.querySelectorAll('#home .head,#home .count,#cards,#shadow').forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 120 + i * 60, fill: 'backwards', easing: 'cubic-bezier(.2,.9,.3,1)' }));
-  box.part('body').parentElement.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 80, fill: 'backwards' });
-  $('nav').animate([{ transform: 'translateY(130px)' }, { transform: 'none' }], { duration: 620, delay: 160, fill: 'backwards', easing: 'cubic-bezier(.3,1.1,.4,1)' });
-  box.balls = []; box.paint(); setTimeout(() => box.pour(), 260); m.onfinish = () => { S0.hidden = true; };
+  const S0 = $('splash'), fromHello = !$('hello').hidden, home = S.tab === 'home'; $('hello').hidden = true; $('nav').hidden = false; tabs(S.tab); S.ready = true; paintHome(); paintReveal(); refresh(true);
+  const g = calm() || !home ? null : new Cash($('cash'));
+  if (!g || g.dead) { $('home').hidden = !home; white(false); S0.hidden = true; return box.pour(); }
+  // the notes play first; Home waits behind them, already painted
+  const nav = $('nav'), pals = $('pals'), sat = pals.style.display !== 'none', n = S.counts.a + S.counts.b, L = Cash.T0 + box.pourTime(n) / 1000, page = fromHello ? [.80, .78, .99] : [1, 1, 1];
+  $('home').hidden = nav.hidden = true; box.hold = true; box.balls = []; box.paint(); S0.hidden = false; S0.style.pointerEvents = 'auto';
+  let t = 0, last = 0, fast = 1, met = 0, woke = false, q = Math.min(2, Math.max(1.5, devicePixelRatio || 2)) * scale, ema = 14, lag = 0; const cv = $('cash');
+  const size = () => { cv.width = Math.round(390 * q); cv.height = Math.round(844 * q); };
+  const meet = (now) => { // the glass box is whole: the real one, with everything around it, takes its place
+    met = now; S0.style.pointerEvents = 'none'; $('home').hidden = S.tab !== 'home'; nav.hidden = false; white(false); if (sat) pals.style.opacity = 0;
+    const fl = $('float'); fl.style.animation = 'none'; void fl.offsetWidth; setTimeout(() => { fl.style.animation = ''; }, L * 1000 - Cash.T0 * 1000 + 500);
+    document.querySelectorAll('#home .head,#home .count,#cards,#shadow').forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: (e.id ? 60 : Math.max(0, (L - Cash.T0) * 1000 - 260)) + i * 60, fill: 'backwards', easing: 'cubic-bezier(.2,.9,.3,1)' }));
+    box.part('body').parentElement.querySelectorAll('[data-h="body"]').forEach(e => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 }));
+    box.part('rattle').animate([{ opacity: 0, transform: 'translateY(-26px) scale(.7)' }, { offset: .7, opacity: 1, transform: 'translateY(2px) scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.max(0, (L - Cash.T0) * 1000 - 330), fill: 'backwards', easing: 'cubic-bezier(.3,0,.3,1)' });
+    nav.animate([{ transform: 'translateY(130px)' }, { transform: 'none' }], { duration: 620, delay: 120, fill: 'backwards', easing: 'cubic-bezier(.3,1.1,.4,1)' });
+    box.hold = false; box.pour();
+  };
+  const done = () => { S0.hidden = true; pals.style.opacity = ''; const x = g.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); cv.replaceWith(el('canvas', { id: 'cash' })); $('mark').getAnimations().forEach(a => a.cancel()); $('mark').style.opacity = 0; };
+  const frame = (now) => {
+    const raw = last ? now - last : 16, dt = Math.min(.034, raw / 1000); last = now;
+    t = met ? Math.max(t, Cash.T0 + (now - met) / 1000) : t + dt * fast;
+    if (raw < 200 && ++lag > 4) { ema = ema * .85 + raw * .15; if (ema > 21 && q > 1.1 * scale) { q *= .8; ema = 15; lag = 0; size(); } } // a slower phone gets fewer pixels, never fewer frames
+    if (!met && t >= Cash.T0) { t = Cash.T0; meet(now); }
+    if (sat && !woke && t > L + .01) { woke = true; X.seat(); pals.style.opacity = ''; pals.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130 }); }
+    const s = Cash.pose(t, L, sat ? undefined : null), k = fromHello ? 1 : Math.min(1, Math.max(0, (t - Cash.T0) / .5)); s.page = page.map((v, i) => v + ([.80, .78, .99][i] - v) * k); g.draw(s);
+    if (t < s.end && S.tab === 'home') requestAnimationFrame(frame); else done();
+  };
+  S0.onpointerdown = () => { fast = 2.6; }; size(); g.draw({ ...Cash.pose(0, L), page });
+  const go = () => { $('mark').style.opacity = 0; requestAnimationFrame(frame); };
+  if (!fromHello) return void setTimeout(go, 120);
+  cv.style.opacity = 0; $('mark').animate([{ transform: 'translateY(-218px) scale(.62)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = () => { cv.style.opacity = 1; go(); };
 }
 
 /* ---------- start ---------- */
@@ -662,7 +669,7 @@ async function start() {
   X.arcade(() => glass);
   wire(); sheet(null); fromCache(); box.load();
   if ('serviceWorker' in navigator && !CFG.DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  await Promise.race([Promise.all(['img/mark-body.webp', 'img/mark-shackle.webp', 'img/orbv.webp', 'img/orbp.webp'].map(s => { const i = new Image(); i.src = s; return i.decode().catch(() => {}); }).concat(document.fonts ? document.fonts.load('600 42px "Inter Tight"').catch(() => {}) : [])), wait(1500)]);
+  await Promise.race([Promise.all(['img/cash.webp', 'img/box.webp', 'img/box_t.webp', 'img/lid.webp', 'img/lock.webp', 'img/shack.webp', 'img/orbv.webp', 'img/orbp.webp'].map(s => { const i = new Image(); i.src = s; return i.decode().catch(() => {}); }).concat(Cash.note.decode().catch(() => {}), document.fonts ? document.fonts.load('600 42px "Inter Tight"').catch(() => {}) : [])), wait(1500)]);
   opening(() => {
     if (S.auth.pass && S.auth.person) return enterHome();
     const next = isPhone && !standalone() && !CFG.DEMO ? 'install' : 'pass', m = $('mark');

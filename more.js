@@ -139,6 +139,7 @@ const X = (() => {
     spots.ground = look === 'christmas' ? 252 : 259; crew.play.season(look); $('bubble').hidden = true; for (let i = 0; i < (look === 'nap' ? 40 : 1); i++) { crew.a.step(.03); crew.b.step(.03); } show();
     if (first && !PB.calm()) requestAnimationFrame(live);
   }
+  self.seat = () => { if (crew) crew.play.season(worn); }; // both back in their places on the lid
   self.cheer = (p) => { if (crew && !PB.calm()) crew.play.cheer(crew[p]); };
   let bub = 0, line = 0, talker = null;
   const place = (p) => { const b = $('bubble'), w = b.offsetWidth, x = Math.max(16, Math.min(374 - w, p.x - w / 2)); b.style.left = x + 'px'; b.style.top = Math.max(8, p.head() - 50) + 'px'; b.style.setProperty('--ax', Math.max(18, Math.min(w - 18, p.x - x)) + 'px'); };

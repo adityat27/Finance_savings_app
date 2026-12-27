@@ -6,32 +6,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#d3cffc">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pearlbox">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/cash-180.png">
+<link rel="icon" href="icons/cash-64.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2)" href="icons/start-375x667@2.png">
-<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)" href="icons/start-375x812@3.png">
-<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)" href="icons/start-390x844@3.png">
-<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="icons/start-393x852@3.png">
-<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3)" href="icons/start-402x874@3.png">
-<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:736px) and (-webkit-device-pixel-ratio:3)" href="icons/start-414x736@3.png">
-<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2)" href="icons/start-414x896@2.png">
-<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3)" href="icons/start-414x896@3.png">
-<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3)" href="icons/start-420x912@3.png">
-<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3)" href="icons/start-428x926@3.png">
-<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="icons/start-430x932@3.png">
-<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3)" href="icons/start-440x956@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2)" href="icons/open-375x667@2.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)" href="icons/open-375x812@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)" href="icons/open-390x844@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="icons/open-393x852@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3)" href="icons/open-402x874@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:736px) and (-webkit-device-pixel-ratio:3)" href="icons/open-414x736@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2)" href="icons/open-414x896@2.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3)" href="icons/open-414x896@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3)" href="icons/open-420x912@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3)" href="icons/open-428x926@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="icons/open-430x932@3.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3)" href="icons/open-440x956@3.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="games.css">
 </head>
-<body>
+<body style="background:#fff">
 <div id="bg"></div>
+<div id="white"></div>
 <div id="tint"></div>
 <div id="stage">
 
@@ -156,17 +157,15 @@
 
 <div id="splash" aria-label="Pearlbox">
 <div class="page">
-<div class="ly orb a" data-s="a" style="left:160px;top:365px;width:70px;height:70px;opacity:0"></div>
-<div class="ly orb b" data-s="b" style="left:160px;top:365px;width:70px;height:70px;opacity:0"></div>
-<div class="ly" data-s="ring" style="left:75px;top:280px;width:240px;height:240px;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(255,255,255,0) 50%,rgba(255,255,255,.95) 66%,rgba(255,176,224,.6) 78%,rgba(255,255,255,0))"></div>
-<div class="ly" id="mark"><img class="ms" data-s="ms" src="img/mark-shackle.webp" alt="" style="opacity:0"><img class="mb" data-s="mb" src="img/mark-body.webp" alt="" style="opacity:0"></div>
-<div id="word" aria-hidden="true"><span style="opacity:0">P</span><span style="opacity:0">e</span><span style="opacity:0">a</span><span style="opacity:0">r</span><span style="opacity:0">l</span><span style="opacity:0">b</span><span style="opacity:0">o</span><span style="opacity:0">x</span></div>
+<img id="mark" src="img/cash.webp" alt="">
+<canvas id="cash"></canvas>
 </div>
 </div>
 </div>
 <div id="flat">Turn your phone upright</div>
 <script src="config.js"></script>
 <script src="glass.js"></script>
+<script src="cash.js"></script>
 <script src="pals.js"></script>
 <script src="games.js"></script>
 <script src="more.js"></script>
