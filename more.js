@@ -1,4 +1,4 @@
-/* Pearlbox extras: the two mascots, seasons, sounds, daily ticks, special days, notes and opening it together.
+/* Pearlbox extras: seasons, the mascots' place in them (they are drawn in pals.js), sounds, daily ticks, special days, notes and opening it together.
    Loaded before app.js, which hands over what it needs through X.attach(). */
 const X = (() => {
   'use strict';
@@ -9,7 +9,7 @@ const X = (() => {
   const FIXED = [['Valentine’s week', '7 to 14 February', 'heart'], ['Ganesh Chaturthi', '4 to 14 September', 'modak'], ['Diwali', '27 to 31 October', 'diya'], ['Christmas', '20 to 26 December', 'snow']];
   const NAMES = { gold: 'Gold', heart: 'Heart', star: 'Star', moon: 'Moon' };
   const self = { skins: ['gold', 'heart', 'star', 'moon', 'modak', 'diya', 'snow'], season: null, force: null, sound: true };
-  self.attach = (o) => { PB = o; self.sound = PB.store.get('sound') !== false; $('pals').onclick = palsTap; $('idol').onclick = () => self.darshan(); $('notes-b').onclick = openNotes; $('note-in').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); }; };
+  self.attach = (o) => { PB = o; self.sound = PB.store.get('sound') !== false; $('pals').onclick = palsTap; $('pals').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); palsTap(e); } }; $('idol').onclick = () => self.darshan(); $('notes-b').onclick = openNotes; $('note-in').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); }; };
   const btn = (text, cls, fn) => { const b = PB.el('button', { className: cls, textContent: text }); b.onclick = fn; return b; };
   const flip = (text, on, fn) => { const r = PB.el('button', { className: 'row' }, PB.el('span', { textContent: text }), PB.el('span', { className: 'sw' })); r.setAttribute('role', 'switch'); r.setAttribute('aria-checked', String(on)); r.onclick = () => r.setAttribute('aria-checked', String(fn())); return r; };
 
@@ -64,12 +64,12 @@ const X = (() => {
   };
   /* the two of you, dressed for the season */
   const LOOK = { none: ['day_a', 293, 231, 'day_b', 281, 257], nap: ['nap_a', 239, 311, 'nap_b', 212, 259], valentine: ['val_a', 317, 231, 'val_b', 293, 257], diwali: ['diw_a', 278, 288, 'diw_b', 283, 250], christmas: ['xm_a', 282, 323, 'xm_b', 282, 308], ganesh: ['gan_a', 212, 248, 'gan_b', 226, 243] };
-  const pair = (s, k, gap) => { const [a, aw, ah, b, bw, bh] = LOOK[s], H = Math.max(ah, bh) * k, w = document.createElement('div'); w.className = 'pair'; w.style.cssText = `width:${aw * k + bw * k - gap}px;height:${H}px`; [[a, aw, ah, 0], [b, bw, bh, aw * k - gap]].forEach(([n, iw, ih, x], i) => { const e = document.createElement('div'); e.className = 'pal p' + i; e.style.cssText = `left:${x}px;top:${H - ih * k}px;width:${iw * k}px;height:${ih * k}px`; const im = pic(n); e.append(im); if (s === 'diwali') { const sp = document.createElement('i'); sp.className = 'spk'; sp.style.cssText = i ? 'left:98%;top:11%' : 'left:1%;top:23%'; sp.style.setProperty('--z', k / .27); e.append(sp); } w.append(e); }); return w; };
+  const pair = (s, k, gap) => { const [a, aw, ah, b, bw, bh] = LOOK[s], H = Math.max(ah, bh) * k, w = document.createElement('div'); w.className = 'pair'; w.style.cssText = `width:${aw * k + bw * k - gap}px;height:${H}px`; [[a, aw, ah, 0], [b, bw, bh, aw * k - gap]].forEach(([n, iw, ih, x], i) => { const e = document.createElement('div'); e.className = 'pal p' + i; e.style.cssText = `left:${x}px;top:${H - ih * k}px;width:${iw * k}px;height:${ih * k}px`; e.append(Pals.figure(i ? 'b' : 'a', s, k * 2, PB.calm())); w.append(e); }); return w; };
   const sleepy = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
   let worn = '';
   function dress(s) {
-    const L = $('lidx'), F = $('floor'), P = $('pals'), look = s === 'none' && sleepy() ? 'nap' : s; worn = look; L.textContent = F.textContent = P.textContent = ''; document.querySelectorAll('#idolwrap .lamp').forEach(e => e.remove()); $('idol').hidden = s !== 'ganesh'; P.hidden = s === 'ganesh';
-    if (!P.hidden) { const w = pair(look, .27, look === 'nap' ? -4 : 12); P.append(w); P.style.left = 372 - parseFloat(w.style.width) + 'px'; P.style.top = 264 - parseFloat(w.style.height) + 'px'; if (look === 'nap') w.append(PB.el('span', { className: 'zz', textContent: 'z' }), PB.el('span', { className: 'zz two', textContent: 'z' })); }
+    const L = $('lidx'), F = $('floor'), P = $('pals'), look = s === 'none' && sleepy() ? 'nap' : s; worn = look; L.textContent = F.textContent = ''; document.querySelectorAll('#idolwrap .lamp').forEach(e => e.remove()); $('idol').hidden = s !== 'ganesh'; P.style.display = s === 'ganesh' ? 'none' : '';
+    settle(look);
     if (s === 'ganesh') { swag(L, 50, 195, 274, 20, 11, flower(18)); swag(L, 195, 340, 274, 20, 11, flower(18)); string(L, 46, 276, 7, 18); string(L, 344, 276, 7, 18); }
     if (s === 'valentine') swag(L, 50, 340, 276, 26, 10, (x, y, i, r) => put(r, 'p-heart', x - 8, y - 8, 16, `transform:rotate(${(i - 5) * -5}deg)`));
     if (s === 'diwali') {
@@ -121,13 +121,37 @@ const X = (() => {
   }
 
   /* ---------- the mascots ---------- */
-  const hop = (e, d) => { if (e && !PB.calm()) e.animate([{ transform: 'none' }, { transform: 'translateY(-26%) scale(.97,1.05)' }, { transform: 'none' }, { transform: 'scale(1.06,.94)' }, { transform: 'none' }], { duration: 620, delay: d || 0, easing: 'ease-out' }); };
-  self.cheer = (p) => { const e = document.querySelectorAll('#pals .pal')[p === 'a' ? 0 : 1]; hop(e, 60); };
-  let bub = 0, line = 0;
-  const bubble = (text) => { const b = $('bubble'); clearTimeout(bub); b.hidden = true; b.textContent = text; void b.offsetWidth; b.hidden = false; bub = setTimeout(() => { b.hidden = true; }, 2600); };
-  function palsTap() {
+  /* where every letter of the day count really is, so they can sit on any number and hang from it */
+  const letters = () => {
+    const b = $('days'), n = b.firstChild; if (!n) return []; const cs = getComputedStyle(b), c = document.createElement('canvas').getContext('2d'), base = $('home').getBoundingClientRect(), k = PB.scale(), r = document.createRange(); c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    return [...n.data].map((ch, i) => { r.setStart(n, i); r.setEnd(n, i + 1); const q = r.getBoundingClientRect(), m = c.measureText(ch), line = (q.top - base.top) / k + m.fontBoundingBoxAscent; return { ch, x: (q.left - base.left) / k + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, top: line - m.actualBoundingBoxAscent, bottom: line + m.actualBoundingBoxDescent }; }).filter(o => /[\p{L}\d]/u.test(o.ch));
+  };
+  const spots = {
+    ground: 259,
+    seats() { const g = letters(), d = g.filter(o => /\d/.test(o.ch)), one = d.length ? d[Math.max(0, d.length - 2)] : g[0]; if (!one) return null; const two = g.find(o => o.ch === 'a' && o.x - one.x > 44) || g.find(o => o.x - one.x > 44); return two ? [{ x: one.x, y: one.top + 1 }, { x: two.x, y: two.top + 1 }] : null; },
+    hook() { const s = letters().pop(); if (!s) return null; const r = document.createRange(); r.selectNodeContents($('until')); const end = (r.getBoundingClientRect().right - $('home').getBoundingClientRect().left) / PB.scale(); return s.x - 22 > end && s.x < 330 ? { x: s.x, y: s.bottom - 3 } : null; }
+  };
+  let crew = null, seen = 0;
+  const shift = (id) => { const t = getComputedStyle($(id)).transform; return t && t !== 'none' ? new DOMMatrixReadOnly(t).m42 : 0; };
+  const show = () => { const { a, b } = crew, up = a.float < 1 || b.float < 1 ? shift('float') + shift('palwrap') : 0; a.paint(-up * (1 - a.float)); b.paint(-up * (1 - b.float)); if (talker && !$('bubble').hidden) place(talker); };
+  const away = () => $('home').hidden || document.hidden || !$('darshan').hidden || !$('duo').hidden || !$('show').hidden || $('stage').classList.contains('still') || self.season === 'ganesh';
+  function live(now) { // rests while anything else is on screen, and runs at half speed when they are only sitting about
+    if (away()) { seen = 0; return void setTimeout(() => requestAnimationFrame(live), 300); }
+    const gap = seen ? now - seen : 28; if (gap >= 28 || crew.play.moving()) { const dt = Math.min(.05, gap / 1000); seen = now; crew.play.tick(dt); crew.a.step(dt); crew.b.step(dt); show(); }
+    requestAnimationFrame(live);
+  }
+  function settle(look) {
+    const first = !crew; if (first) { const a = new Pals.Pal('a', .35), b = new Pals.Pal('b', .35); $('pals').append(a.g, b.g); crew = { a, b, play: Pals.play(a, b, spots) }; }
+    spots.ground = look === 'christmas' ? 252 : 259; crew.play.season(look); $('bubble').hidden = true; for (let i = 0; i < (look === 'nap' ? 40 : 1); i++) { crew.a.step(.03); crew.b.step(.03); } show();
+    if (first && !PB.calm()) requestAnimationFrame(live);
+  }
+  self.cheer = (p) => { if (crew && !PB.calm()) crew.play.cheer(crew[p]); };
+  let bub = 0, line = 0, talker = null;
+  const place = (p) => { const b = $('bubble'), w = b.offsetWidth, x = Math.max(16, Math.min(374 - w, p.x - w / 2)); b.style.left = x + 'px'; b.style.top = Math.max(8, p.head() - 50) + 'px'; b.style.setProperty('--ax', Math.max(18, Math.min(w - 18, p.x - x)) + 'px'); };
+  const bubble = (text) => { const b = $('bubble'); clearTimeout(bub); b.hidden = true; b.textContent = text; void b.offsetWidth; b.hidden = false; if (talker) place(talker); bub = setTimeout(() => { b.hidden = true; }, 2600); };
+  function palsTap(e) {
     if (SKIN[self.season]) return self.scene(self.season);
-    [...document.querySelectorAll('#pals .pal')].forEach((e, i) => hop(e, i * 130)); self.snd('note', 0, line % 5); self.snd('note', 130, line % 5 + 2);
+    talker = crew.b.g.contains(e.target) ? crew.b : crew.a; if (!PB.calm()) crew.play.hello(talker); self.snd('note', 0, line % 5); self.snd('note', 130, line % 5 + 2);
     const S = PB.S, d = PB.daysTo(S.phase === 'before' ? S.startAt : S.openAt), me = PB.me(), L = worn === 'nap' ? ['Shh, we’re sleeping.', 'Five more minutes…', 'Dreaming of pearls.'] : ['Hello, you two!', 'We’re guarding the box.', 'No peeking!', d > 1 ? d + ' days to go!' : 'Nearly there!', 'Every pearl counts.', 'High five!'];
     if (worn !== 'nap' && S.phase === 'saving' && S.v > 1 && line === 0 && !has(me, today())) L[0] = 'Saved anything today?';
     bubble(L[line++ % L.length]);
@@ -278,7 +302,7 @@ const X = (() => {
   self.duo = () => {
     if (U) return; PB.sheet(null); const root = $('duo'), el = PB.el, me = PB.me(), ot = PB.other(), test = PB.S.mode === 'test', on = PB.nameOf(ot); root.hidden = false; root.textContent = ''; $('nav').classList.add('away');
     const st = U = { on: false, here: false, holding: false, go: false, bad: '', v: 0, last: 0, poke: null }, side = {}, say = el('p'), glow = el('div', { id: 'beamx' }), fl = el('div', { id: 'flashx' });
-    for (const [p, x] of [['a', 30], ['b', 220]]) { const s = el(p === me ? 'button' : 'div', { className: 'side' }); s.innerHTML = '<svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" stroke="rgba(255,255,255,.18)"/><circle cx="65" cy="65" r="60" stroke="' + (p === 'a' ? '#a99bff' : '#ff9ccb') + '" stroke-dasharray="377" stroke-dashoffset="377"/></svg>'; s.append(pic('day_' + p), el('span', { textContent: PB.nameOf(p) }), el('small', { textContent: p === me ? 'You' : 'Not here yet' })); s.style.left = x + 'px'; side[p] = s; }
+    for (const [p, x] of [['a', 30], ['b', 220]]) { const s = el(p === me ? 'button' : 'div', { className: 'side' }); s.innerHTML = '<svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" stroke="rgba(255,255,255,.18)"/><circle cx="65" cy="65" r="60" stroke="' + (p === 'a' ? '#a99bff' : '#ff9ccb') + '" stroke-dasharray="377" stroke-dashoffset="377"/></svg>'; s.append(pic('pal_' + p), el('span', { textContent: PB.nameOf(p) }), el('small', { textContent: p === me ? 'You' : 'Not here yet' })); s.style.left = x + 'px'; side[p] = s; }
     const mine = side[me], their = side[ot], acts = el('div', { className: 'duoacts' }, btn('Not yet', 'duoback', () => closeAll())); if (test) acts.append(btn('Practise alone', 'duoback', () => { closeAll(); PB.go('reveal'); PB.openBox(); }));
     root.append(el('div', { className: 'in' }, el('h2', { textContent: 'Open it together' }), glow, side.a, side.b, say, acts), fl);
     const words = () => { their.lastChild.textContent = st.holding ? 'Holding' : st.here ? 'Here' : 'Not here yet'; their.classList.toggle('far', !st.here); say.textContent = st.go ? 'Together now…' : st.bad || (st.on ? (st.here ? 'Waiting for ' + on + ' to hold too…' : 'Waiting for ' + on + ' to join…') : st.here ? (st.holding ? on + ' is holding. Your turn!' : 'You’re both here. Press and hold your pearl.') : 'Ask ' + on + ' to open this on their own phone.'); };

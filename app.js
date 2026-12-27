@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 // During an update a phone can briefly mix old and new files. Load once more, and it settles.
-if (typeof X === 'undefined' || !document.getElementById('pals')) { try { if (!sessionStorage.getItem('pb.again')) { sessionStorage.setItem('pb.again', '1'); location.reload(); } } catch (_) {} return; }
+if (typeof X === 'undefined' || typeof Pals === 'undefined' || !document.getElementById('palwrap')) { try { if (!sessionStorage.getItem('pb.again')) { sessionStorage.setItem('pb.again', '1'); location.reload(); } } catch (_) {} return; }
 const CFG = window.PEARLBOX || {}, $ = (id) => document.getElementById(id);
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('pb.' + k)); } catch (_) { return null; } },
@@ -205,7 +205,7 @@ const box = {
     this.track('shack', total, [...(s ? [[0, 'translateY(-16px)']] : [[0, N], [open, N, O], [open + 170, 'translateY(-16px)']]), [close + 240, 'translateY(-16px)', IN], [close + 330, N], z]);
     this.track('lid', total, [...(s ? [[0, up]] : [[0, N], [open + 90, N, M], [open + 390, up]]), [close - 40, up, IN], [close + 210, N, E], [close + 280, 'translateY(-2px)', IN], [close + 340, N], z]);
     this.track('lid', total, [...(s ? [[0, 0]] : [[0, 1], [open + 120, 1], [open + 350, 0]]), [close - 40, 0], [close + 110, 1], [total, 1]], 'opacity');
-    for (const n of ['lidx', 'idol']) this.track(n, total, [...(s ? [[0, up]] : [[0, N], [open + 90, N, M], [open + 390, up]]), [close - 40, up, IN], [close + 210, N, E], [close + 280, 'translateY(-2px)', IN], [close + 340, N], z]);
+    for (const n of ['lidx', 'idol', 'pals']) this.track(n, total, [...(s ? [[0, up]] : [[0, N], [open + 90, N, M], [open + 390, up]]), [close - 40, up, IN], [close + 210, N, E], [close + 280, 'translateY(-2px)', IN], [close + 340, N], z]);
     this.track('lidx', total, [...(s ? [[0, 0]] : [[0, 1], [open + 120, 1], [open + 350, 0]]), [close - 40, 0], [close + 110, 1], [total, 1]], 'opacity');
     this.track('body', total, [[0, N], [close + 200, N, E], [close + 270, 'scale(1.006,.988)', E], [close + 460, N], z]);
     this.track('locks', total, [...(s ? [[0, 'translateY(8px)']] : [[0, N], [open + 90, N, M], [open + 330, 'translateY(8px)']]), [close + 60, 'translateY(8px)', M], [close + 210, N], [close + 320, N, E], [close + 400, 'translateY(3px) scale(1.12,.94)', E], [close + 510, 'scale(.97,1.04)', E], [close + 660, N], z]);
@@ -570,7 +570,7 @@ function hello(step, message) {
   } else {
     let who = null; const pick = {}, i = el('input', { className: 'field', id: 'who-name', placeholder: 'Your name', maxLength: 14, autocomplete: 'off', enterKeyHint: 'done' }), b = el('button', { className: 'vi big', textContent: 'Open my box', type: 'submit' }), f = el('form', {}, i, b), row = el('div', { className: 'who' });
     i.setAttribute('aria-label', 'Your name'); b.style.marginTop = '14px'; b.disabled = true;
-    for (const p of ['a', 'b']) { const c = el('button', { type: 'button' }, el('img', { src: 'img/day_' + p + '.webp', alt: '' }), el('span', { textContent: S.names[p] || (p === 'a' ? 'Violet pearl' : 'Pink pearl') })); c.setAttribute('aria-pressed', 'false'); c.onclick = () => { who = p; for (const k in pick) pick[k].setAttribute('aria-pressed', String(k === p)); i.value = S.names[p] || ''; b.disabled = false; }; pick[p] = c; row.append(c); }
+    for (const p of ['a', 'b']) { const c = el('button', { type: 'button' }, el('img', { src: 'img/pal_' + p + '.webp', alt: '' }), el('span', { textContent: S.names[p] || (p === 'a' ? 'Violet pearl' : 'Pink pearl') })); c.setAttribute('aria-pressed', 'false'); c.onclick = () => { who = p; for (const k in pick) pick[k].setAttribute('aria-pressed', String(k === p)); i.value = S.names[p] || ''; b.disabled = false; }; pick[p] = c; row.append(c); }
     f.onsubmit = async (e) => {
       e.preventDefault(); if (!who) { err.textContent = 'Choose your pearl first.'; return; } const name = i.value.trim(); if (!name) { err.textContent = SAY.name; return; }
       b.disabled = true; if (name !== S.names[who]) { const r = await api('name', { person: who, name }); if (!r.ok) { b.disabled = false; err.textContent = SAY[r.error]; return; } }
