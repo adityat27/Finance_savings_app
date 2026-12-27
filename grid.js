@@ -106,13 +106,13 @@ const Grid = (() => {
   /* right after a save: the numbers rise out of the box, get crossed, and fly into the chart */
   async function saved(before) {
     const g = work(), b = before ? grid365(before) : null; if (!g || !b || g.steps.length !== b.steps.length + 1) return paint(); const last = g.steps[g.steps.length - 1], list = last.crossed; if (A.calm()) return paint();
-    await wait(2050); if (A.S.tab !== 'home' || open_) return paint();
+    await wait(1900); if (A.S.tab !== 'home' || open_) return paint();
     const few = list.length ? list.slice(0, list.length > 5 ? 4 : 5) : [rs(last.paise) + ' waiting'], row = $('chips'); if (list.length > 5) few.push('+' + (list.length - 4)); row.textContent = '';
     const els = few.map((n) => { const e = document.createElement('span'); e.textContent = n; e.className = list.length ? 'n ' + A.me() : ''; if (list.length) e.append(document.createElement('i')); row.append(e); return e; });
     els.forEach((e, i) => { e.animate([{ opacity: 0, transform: 'translateY(46px) scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: i * 80, fill: 'backwards', easing: 'cubic-bezier(.2,1.3,.4,1)' }); if (list.length) { e.lastChild.animate([{ transform: 'rotate(-45deg) scaleX(0)' }, { transform: 'rotate(-45deg) scaleX(1)' }], { duration: 230, delay: 560 + i * 130, fill: 'both', easing: 'cubic-bezier(.5,0,.2,1)' }); } });
     await wait(1120 + els.length * 130); const d = $('disc').getBoundingClientRect(), z = A.scale();
     els.forEach((e, i) => { const r = e.getBoundingClientRect(), x = (d.left + d.width / 2 - r.left - r.width / 2) / z, y = (d.top + d.height / 2 - r.top - r.height / 2) / z; e.animate([{ transform: 'none', opacity: 1 }, { offset: .55, transform: `translate(${x * .5}px,${y * .62 - 34}px) scale(.8)`, opacity: 1 }, { transform: `translate(${x}px,${y}px) scale(.16)`, opacity: .2 }], { duration: 560, delay: i * 80, fill: 'both', easing: 'cubic-bezier(.45,0,.3,1)' }); });
-    await wait(520 + (els.length - 1) * 80); beat(); await wait(140); row.textContent = '';
+    await wait(480 + (els.length - 1) * 80); A.snd('home'); await wait(40); beat(); await wait(140); row.textContent = '';
   }
   function attach(o) {
     A = o; cv = $('g-c'); c = cv.getContext('2d'); $('disc').onclick = show; $('g-x').onclick = hide;

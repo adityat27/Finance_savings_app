@@ -28,8 +28,8 @@ const X = (() => {
 
   /* ---------- sounds: made for Pearlbox, fetched only when Sounds is on ---------- */
   let ac;
-  const bufs = {}, playing = {}, SOUNDS = ['clink', 'kiss', 'open', 'whoosh', 'perfect', 'pearl_a', 'pearl_b', 'hello_a1', 'hello_a2', 'hello_a3', 'hello_b1', 'hello_b2', 'hello_b3', 'miss', 'topple', 'festive', 'win', 'lock', 'bell', 'shake', ...[0, 1, 2, 3].map(i => 'slab' + i), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => 'note' + i)];
-  const ONE = { shake: 1, win: 1, festive: 1, lock: 1, open: 1, perfect: 1 };                       // these never pile up on themselves
+  const bufs = {}, playing = {}, SOUNDS = ['clink', 'rise', 'home', 'kiss', 'open', 'whoosh', 'perfect', 'pearl_a', 'pearl_b', 'hello_a1', 'hello_a2', 'hello_a3', 'hello_b1', 'hello_b2', 'hello_b3', 'miss', 'topple', 'festive', 'win', 'lock', 'bell', 'shake', ...[0, 1, 2, 3].map(i => 'slab' + i), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => 'note' + i)];
+  const ONE = { shake: 1, win: 1, festive: 1, lock: 1, open: 1, perfect: 1, rise: 1, home: 1 };                       // these never pile up on themselves
   const load = (n) => bufs[n] = bufs[n] || fetch('snd/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => (bufs[n].ready = b)).catch(() => { delete bufs[n]; });
   const wake = () => { if (!self.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); SOUNDS.forEach(load); } catch (_) {} };
   addEventListener('pointerdown', wake, true); addEventListener('pointerup', wake, true);
@@ -185,7 +185,7 @@ const X = (() => {
   self.tick = (p) => { const on = has(p, today()), t = PB.el('span', { className: 'tk ' + p + (on ? '' : ' no') }); if (on) t.append(check()); t.setAttribute('aria-label', on ? 'saved today' : 'not saved yet today'); t.setAttribute('role', 'img'); return t; };
   self.saved = (p, note) => {
     if (note) setTimeout(() => PB.toast('Your note is sealed too.'), 1500);
-    setTimeout(() => { const t = document.querySelector('.tk.' + p); if (t) t.classList.add('pop'); self.snd('note2', 0, .8); self.snd('note4', 110, .8); if (has('a', today()) && has('b', today())) self.snd('note7', 240, .8); if (has('a', today()) && has('b', today())) setTimeout(() => { PB.toast('You both saved today!'); self.cheer('a'); self.cheer('b'); }, note ? 4300 : 700); }, 1900);
+    setTimeout(() => { const t = document.querySelector('.tk.' + p); if (t) t.classList.add('pop'); self.snd('rise'); if (has('a', today()) && has('b', today())) setTimeout(() => { PB.toast('You both saved today!'); self.cheer('a'); self.cheer('b'); }, note ? 4300 : 700); }, 1900);
   };
   const more = (title, ...kids) => { $('more').replaceChildren(PB.bar(title, () => PB.sheet(null)), ...kids); PB.sheet('more'); };
   self.days = (at) => {
