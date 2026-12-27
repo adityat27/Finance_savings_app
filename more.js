@@ -28,7 +28,7 @@ const X = (() => {
 
   /* ---------- sounds: made for Pearlbox, fetched only when Sounds is on ---------- */
   let ac;
-  const bufs = {}, playing = {}, SOUNDS = ['clink', 'pop', 'kiss', 'open', 'whoosh', 'perfect', 'pearl_a', 'pearl_b', 'hello_a1', 'hello_a2', 'hello_a3', 'hello_b1', 'hello_b2', 'hello_b3', 'miss', 'topple', 'festive', 'win', 'lock', 'bell', 'shake', ...[0, 1, 2, 3].map(i => 'slab' + i), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => 'note' + i)];
+  const bufs = {}, playing = {}, SOUNDS = ['clink', 'kiss', 'open', 'whoosh', 'perfect', 'pearl_a', 'pearl_b', 'hello_a1', 'hello_a2', 'hello_a3', 'hello_b1', 'hello_b2', 'hello_b3', 'miss', 'topple', 'festive', 'win', 'lock', 'bell', 'shake', ...[0, 1, 2, 3].map(i => 'slab' + i), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => 'note' + i)];
   const ONE = { shake: 1, win: 1, festive: 1, lock: 1, open: 1, perfect: 1 };                       // these never pile up on themselves
   const load = (n) => bufs[n] = bufs[n] || fetch('snd/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => (bufs[n].ready = b)).catch(() => { delete bufs[n]; });
   const wake = () => { if (!self.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); SOUNDS.forEach(load); } catch (_) {} };
@@ -158,7 +158,7 @@ const X = (() => {
   self.tick = (p) => { const on = has(p, today()), t = PB.el('span', { className: 'tk ' + p + (on ? '' : ' no') }); if (on) t.append(check()); t.setAttribute('aria-label', on ? 'saved today' : 'not saved yet today'); t.setAttribute('role', 'img'); return t; };
   self.saved = (p, note) => {
     if (note) setTimeout(() => PB.toast('Your note is sealed too.'), 1500);
-    setTimeout(() => { const t = document.querySelector('.tk.' + p); if (t) t.classList.add('pop'); self.snd('pop'); if (has('a', today()) && has('b', today())) setTimeout(() => { PB.toast('You both saved today!'); self.cheer('a'); self.cheer('b'); }, note ? 4300 : 700); }, 1900);
+    setTimeout(() => { const t = document.querySelector('.tk.' + p); if (t) t.classList.add('pop'); self.snd('note2', 0, .8); self.snd('note4', 110, .8); if (has('a', today()) && has('b', today())) self.snd('note7', 240, .8); if (has('a', today()) && has('b', today())) setTimeout(() => { PB.toast('You both saved today!'); self.cheer('a'); self.cheer('b'); }, note ? 4300 : 700); }, 1900);
   };
   const more = (title, ...kids) => { $('more').replaceChildren(PB.bar(title, () => PB.sheet(null)), ...kids); PB.sheet('more'); };
   self.days = (at) => {
@@ -203,7 +203,7 @@ const X = (() => {
   self.rows = () => [PB.S.v > 1 ? btn('Special days', 'row', special) : null, btn('Notifications', 'row', alerts), flip('Sounds', self.sound, () => { self.sound = !self.sound; PB.store.set('sfx', self.sound); if (self.sound) { wake(); self.snd('clink'); } else Object.values(playing).forEach(o => { try { o.s.stop(); } catch (_) {} }); return self.sound; })].filter(Boolean);
   self.trySeasons = () => {
     if (PB.S.mode !== 'test') return []; const c = PB.el('div', { className: 'chips try' });
-    for (const [k, t] of [['none', 'Everyday'], ['valentine', 'Valentine’s'], ['ganesh', 'Ganesh'], ['diwali', 'Diwali'], ['christmas', 'Christmas']]) { const b = btn(t, '', () => { self.force = k; PB.sheet(null); PB.go('home'); self.update(); reskin(); self.snd({ ganesh: 'bell', diwali: 'pop', christmas: 'note4', valentine: 'pop' }[k] || 'clink'); }); b.setAttribute('aria-pressed', String(k === self.season)); c.append(b); }
+    for (const [k, t] of [['none', 'Everyday'], ['valentine', 'Valentine’s'], ['ganesh', 'Ganesh'], ['diwali', 'Diwali'], ['christmas', 'Christmas']]) { const b = btn(t, '', () => { self.force = k; PB.sheet(null); PB.go('home'); self.update(); reskin(); self.snd({ ganesh: 'bell', diwali: 'note5', christmas: 'note4', valentine: 'note2' }[k] || 'clink'); }); b.setAttribute('aria-pressed', String(k === self.season)); c.append(b); }
     return [PB.el('span', { className: 'label', textContent: 'Try a season' }), c];
   };
   let told = false; self.old = () => { if (!told) { told = true; PB.toast('New features switch on after the Google update.'); } };
@@ -329,7 +329,7 @@ const X = (() => {
       for (const [lx, lw, k] of [[14, 42, 0], [334, 42, 1]]) { const g = el('div', { className: 'hang lamp' }); g.style.cssText = `left:${lx}px;top:${k ? 112 : 84}px;width:${lw}px;animation-delay:${-k * 1.6}s`; g.append(pic('kandil', lw)); inn.append(g); }
       w = pair(kind, .44, 0); w.id = 'heroes'; w.style.width = '300px'; w.lastChild.style.left = 'auto'; w.lastChild.style.right = '0'; inn.append(w); put(inn, 'sweets', 156, 566, 78);
       b1 = btn('Light the diyas', '', () => { const off = ds.filter(d => d.classList.contains('off')); if (!off.length) { ds.forEach(d => d.classList.add('off')); root.classList.remove('lit'); b1.textContent = 'Light the diyas'; return say(name, hint); } off.forEach((d, i) => later(i * 260, () => { d.classList.remove('off'); self.snd('note' + i % 8); })); later(off.length * 260 + 100, () => { root.classList.add('lit'); b1.textContent = 'Start again'; self.snd('festive'); say(name, 'May it be bright for both of you'); [...w.children].forEach((e, i) => hop(e, i * 160)); }); });
-      b2 = btn('Fireworks', '', () => { const col = ['#ff9d2e', '#ff5d9e', '#9a84ff', '#ffe06a', '#6ff0c0']; for (let i = 0; i < 9; i++) later(i * 300, () => { st.fw.push({ x: rnd(50, 340), y: rnd(100, 330), t: 0, R: rnd(66, 118), a: col[Math.random() * 5 | 0], b: col[Math.random() * 5 | 0], n: 26 }); self.snd('pop', 0, .8); }); });
+      b2 = btn('Fireworks', '', () => { const col = ['#ff9d2e', '#ff5d9e', '#9a84ff', '#ffe06a', '#6ff0c0']; for (let i = 0; i < 9; i++) later(i * 300, () => { st.fw.push({ x: rnd(50, 340), y: rnd(100, 330), t: 0, R: rnd(66, 118), a: col[Math.random() * 5 | 0], b: col[Math.random() * 5 | 0], n: 26 }); self.snd('note' + (Math.random() * 8 | 0), 0, .55); }); });
     }
     say(name, hint); acts.append(b1, b2); tapPals(w); inn.append(cv, h, acts, x); root.append(inn); if (!calm) w.animate([{ opacity: 0, transform: 'translateY(40px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.2,1.3,.35,1)', fill: 'backwards' }); self.snd({ valentine: 'kiss', christmas: 'note4', diwali: 'note2' }[kind], 200);
     const tick = (now) => {
@@ -350,7 +350,7 @@ const X = (() => {
     const mine = side[me], their = side[ot], acts = el('div', { className: 'duoacts' }, btn('Not yet', 'duoback', () => closeAll())); if (test) acts.append(btn('Practise alone', 'duoback', () => { closeAll(); PB.go('reveal'); PB.openBox(); }));
     root.append(el('div', { className: 'in' }, el('h2', { textContent: 'Open it together' }), glow, side.a, side.b, say, acts), fl);
     const words = () => { their.lastChild.textContent = st.holding ? 'Holding' : st.here ? 'Here' : 'Not here yet'; their.classList.toggle('far', !st.here); say.textContent = st.go ? 'Together now…' : st.bad || (st.on ? (st.here ? 'Waiting for ' + on + ' to hold too…' : 'Waiting for ' + on + ' to join…') : st.here ? (st.holding ? on + ' is holding. Your turn!' : 'You’re both here. Press and hold your pearl.') : 'Ask ' + on + ' to open this on their own phone.'); };
-    const set = (v) => { if (st.go || st.on === v) return; st.on = v; if (v) self.snd('pop'); words(); if (st.poke) st.poke(); };
+    const set = (v) => { if (st.go || st.on === v) return; st.on = v; if (v) self.snd('note2', 0, .8); words(); if (st.poke) st.poke(); };
     mine.onpointerdown = (e) => { e.preventDefault(); try { mine.setPointerCapture(e.pointerId); } catch (_) {} set(true); }; mine.onpointerup = mine.onpointercancel = () => set(false); mine.oncontextmenu = (e) => e.preventDefault();
     mine.onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') set(true); }; mine.onkeyup = () => set(false);
     their.onpointerdown = () => { if (st.go) return; say.textContent = 'That’s ' + on + '’s pearl. Only their phone can hold it.'; self.snd('lock'); if (!PB.calm()) their.querySelector('img').animate([0, -7, 7, -5, 5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420 }); };
@@ -358,7 +358,7 @@ const X = (() => {
     (async () => { // tell the Sheet about this pearl and ask about the other one
       while (U === st && !st.go) {
         const sent = st.on, r = document.hidden ? null : await PB.send({ action: 'hold', mode: PB.S.mode, pass: PB.S.auth.pass, device: PB.S.auth.device, person: me, on: sent }); if (U !== st) break;
-        if (r && r.ok) { st.bad = ''; if (r.partner.holding && !st.holding) self.snd('pop'); st.here = r.partner.here; st.holding = r.partner.holding; if (r.together) { st.go = true; st.on = true; st.here = st.holding = true; self.snd('open'); } words(); } else if (r) { st.bad = PB.say(r.error) + (r.error === 'offline' || r.error === 'slow' ? ' Trying again…' : ''); words(); }
+        if (r && r.ok) { st.bad = ''; if (r.partner.holding && !st.holding) self.snd('note4', 0, .8); st.here = r.partner.here; st.holding = r.partner.holding; if (r.together) { st.go = true; st.on = true; st.here = st.holding = true; self.snd('open'); } words(); } else if (r) { st.bad = PB.say(r.error) + (r.error === 'offline' || r.error === 'slow' ? ' Trying again…' : ''); words(); }
         if (!st.go && st.on === sent) await Promise.race([PB.wait(r && !r.ok ? 2500 : st.on ? 350 : 1100), new Promise(f => { st.poke = f; })]); st.poke = null;
       }
       document.removeEventListener('visibilitychange', hidden);

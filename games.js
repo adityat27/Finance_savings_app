@@ -89,7 +89,7 @@ const Games = (() => {
     G.over = true; hint(''); const b = A.best(o.game), me = A.me(), ot = other(me), lead = b[me] === b[ot] ? null : b[me] > b[ot] ? me : ot;
     card.innerHTML = `<h2></h2><p></p><div class="pair2">${['a', 'b'].map(p => `<div class="${lead === p ? 'lead' : ''}">${lead === p ? crown : ''}<img src="img/pal_${p}.webp" alt=""><b>${b[p]}</b><span></span></div>`).join('')}</div><button class="vi big" id="gagain">${o.again || 'Play again'}</button><button class="gs big" id="gdone">Done</button>`;
     card.querySelector('h2').textContent = o.title; card.querySelector('p').textContent = o.text; card.querySelectorAll('.pair2 span').forEach((s, i) => { s.textContent = nm('ab'[i]) + (o.unit ? ' · ' + o.unit : ''); });
-    $('gagain').onclick = () => { show(card, false); A.snd('pop'); const g = G; start(o.game, g); }; $('gdone').onclick = close; show(card, true);
+    $('gagain').onclick = () => { show(card, false); A.snd('note2', 0, .7); const g = G; start(o.game, g); }; $('gdone').onclick = close; show(card, true);
   }
 
   /* ================= Hoop Toss ================= */
@@ -277,7 +277,7 @@ const Games = (() => {
     await wait(260); show(box, true); await wait(620); rest(true); busy = false;
   }
   async function choose(id, D) {
-    busy = true; A.snd('pop'); show($('gpick'), false); const go = D.parts.filter(q => q.id === id), no = D.parts.filter(q => q.id !== id);
+    busy = true; A.snd('note2', 0, .7); show($('gpick'), false); const go = D.parts.filter(q => q.id === id), no = D.parts.filter(q => q.id !== id);
     const at = go.map(q => [q.x, q.y]); await tween(520, (e) => { no.forEach(q => { q.gone = 1 - e; }); go.forEach((q, i) => { q.x = mix(at[i][0], 195, e); q.y = mix(at[i][1], 690 - i * 6, e) + 0; q.gone = i ? 1 - clamp(e * 1.6 - .6) : 1; }); });
     start(id); const S = G; ripple(195, 690, 84, '#fff'); A.snd('clink'); for (const p of crew) { p.box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); } if (S) await wait(200); busy = false;
   }
