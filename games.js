@@ -270,7 +270,7 @@ const Games = (() => {
     const parts = PICK.flatMap(([id, , base, list], g) => { let h = 0; return list.map(([k, c, dx], i) => { const kh = KIND[k].h, y = base - h - kh / 2; h += kh; return { k, c, id, g, i, x: 195 + dx, y, x0: 195, y0: 392 + rnd(-40, 40), t: -(i * .09 + g * .05), r: rnd(-2.4, 2.4) }; }); }); D.parts = parts;
     D.frame = (dt) => {
       D.t += dt; stars(c1, D.t, 0); D.glow = Math.max(0, D.glow - dt * 2); if (D.glow) { const g = c1.createRadialGradient(195, 392, 4, 195, 392, 190); g.addColorStop(0, `rgba(255,255,255,${D.glow})`); g.addColorStop(.4, `rgba(255,190,232,${D.glow * .5})`); g.addColorStop(1, 'rgba(255,190,232,0)'); c1.fillStyle = g; c1.fillRect(0, 150, 390, 480); }
-      for (const q of parts) { q.t += dt / .62; const u = clamp(q.t); if (u <= 0) continue; const e = q.fly ? 0 : out(u), x = mix(q.x0, q.x, e), y = mix(q.y0, q.y, e) - Math.sin(e * Math.PI) * 26, wob = q.g ? Math.sin(D.t * 2.1) * .05 * (q.i + .4) * clamp(D.t - 1) : 0; if (u === 1 && !q.hit) { q.hit = true; A.snd('clink'); } c1.save(); c1.translate(x + wob * 60, y); c1.scale(q.gone === undefined ? 1 : q.gone, q.gone === undefined ? 1 : q.gone); piece(c1, q, 0, 0, q.r * (1 - e) + wob, q.gone === undefined ? 1 : q.gone); c1.restore(); }
+      for (const q of parts) { q.t += dt / .62; const u = clamp(q.t); if (u <= 0) continue; const e = q.fly ? 0 : out(u), x = mix(q.x0, q.x, e), y = mix(q.y0, q.y, e) - Math.sin(e * Math.PI) * 26, wob = q.g ? Math.sin(D.t * 2.1) * .05 * (q.i + .4) * clamp(D.t - 1) : 0; c1.save(); c1.translate(x + wob * 60, y); c1.scale(q.gone === undefined ? 1 : q.gone, q.gone === undefined ? 1 : q.gone); piece(c1, q, 0, 0, q.r * (1 - e) + wob, q.gone === undefined ? 1 : q.gone); c1.restore(); }
     };
     D.glow = 1; G = D; burst(195, 392, 40, SPARK, 300); s.cv.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '1.25 .7' }], { duration: 190, fill: 'both', easing: 'ease-in' }).id = 'game';
     const box = $('gpick'); box.textContent = ''; PICK.forEach(([id, name, base]) => { const b = el('button', 'pick1', name); b.style.top = base - 190 + 'px'; b.onclick = () => !busy && choose(id, D); box.append(b); });
@@ -282,7 +282,7 @@ const Games = (() => {
     start(id); const S = G; ripple(195, 690, 84, '#fff'); A.snd('clink'); for (const p of crew) { p.box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); } if (S) await wait(200); busy = false;
   }
   function close() {
-    tween.id++; busy = false; G = null; hint(''); [hud, card, $('gpick')].forEach(e => show(e, false)); A.snd('pop'); if (moved) moved.cv.getAnimations().forEach(a => a.id === 'game' && a.cancel()); root.classList.remove('in1');
+    tween.id++; busy = false; G = null; hint(''); [hud, card, $('gpick')].forEach(e => show(e, false)); if (moved) moved.cv.getAnimations().forEach(a => a.id === 'game' && a.cancel()); root.classList.remove('in1');
     rest(false); const o = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease' }); give(); page(true); o.onfinish = () => { root.hidden = true; root.className = ''; bg.getAnimations().forEach(a => a.cancel()); sv.textContent = ''; crew = null; halt(); if (A.closed) A.closed(); };
   }
 
