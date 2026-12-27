@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 // During an update a phone can briefly mix old and new files. Load once more, and it settles.
-if (typeof X === 'undefined' || typeof Pals === 'undefined' || !document.getElementById('palwrap')) { try { if (!sessionStorage.getItem('pb.again')) { sessionStorage.setItem('pb.again', '1'); location.reload(); } } catch (_) {} return; }
+if (typeof X === 'undefined' || typeof Pals === 'undefined' || typeof Games === 'undefined' || !document.getElementById('play')) { try { if (!sessionStorage.getItem('pb.again')) { sessionStorage.setItem('pb.again', '1'); location.reload(); } } catch (_) {} return; }
 const CFG = window.PEARLBOX || {}, $ = (id) => document.getElementById(id);
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('pb.' + k)); } catch (_) { return null; } },
@@ -70,12 +70,12 @@ async function api(action, data) {
 function take(r) {
   if (r.device && r.device !== S.auth.device) { S.auth.device = r.device; if (S.auth.pass) store.set('auth', S.auth); }
   S.phase = r.phase; S.counts = r.counts; S.names = r.names; S.skew = r.now - Date.now(); S.startAt = r.startAt; S.openAt = r.openAt;
-  S.v = r.v || 1; S.entries = r.entries || null; S.days = r.days || []; S.opened = !!r.opened; if (r.aloneAt) S.aloneAt = r.aloneAt;
-  store.set('cache.' + S.mode, { phase: S.phase, counts: S.counts, names: S.names, v: S.v, entries: S.entries, days: S.days });
+  S.v = r.v || 1; S.entries = r.entries || null; S.days = r.days || []; S.opened = !!r.opened; S.games = r.games || null; S.pushKey = r.pushKey || ''; if (r.aloneAt) S.aloneAt = r.aloneAt;
+  store.set('cache.' + S.mode, { phase: S.phase, counts: S.counts, names: S.names, v: S.v, entries: S.entries, days: S.days, games: S.games });
   if (r.pendingSaved && S.draft) { dropDraft(); toast('Your last entry was saved after all.'); }
   paintHome(); paintReveal();
 }
-function fromCache() { const c = store.get('cache.' + S.mode); S.counts = c ? c.counts : { a: 0, b: 0 }; S.entries = c && c.entries || null; S.days = c && c.days || []; if (c) { S.phase = c.phase; S.names = c.names; S.v = c.v || 1; } }
+function fromCache() { const c = store.get('cache.' + S.mode); S.counts = c ? c.counts : { a: 0, b: 0 }; S.entries = c && c.entries || null; S.days = c && c.days || []; if (c) { S.phase = c.phase; S.names = c.names; S.v = c.v || 1; S.games = c.games || null; } }
 async function refresh(quietly) {
   if (!S.auth.person || S.busy) return;
   const r = await api('state', S.draft && S.draft.mode === S.mode ? { pendingId: S.draft.id } : {});
@@ -84,7 +84,7 @@ async function refresh(quietly) {
     if (!quietly) toast(SAY[r.error] + (UNSURE.includes(r.error) ? ' Showing what was last saved on this phone.' : ''));
     return;
   }
-  S.undoOp = null; box.sync();
+  S.undoOp = null; box.sync(); X.scores();
   if (S.mode === 'live' && S.phase === 'open') openingDay();
   if (S.v < 2) X.old();
 }
@@ -93,7 +93,7 @@ async function refresh(quietly) {
 let toastT;
 function toast(text) { const t = $('toast'); clearTimeout(toastT); t.hidden = true; t.textContent = text; void t.offsetWidth; t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 2600 + text.length * 28); }
 const quiet = (t) => { $('quiet').textContent = t; };
-const sheets = ['add', 'set', 'ask', 'more'];
+const sheets = ['add', 'set', 'ask', 'more', 'board'];
 function sheet(id) {
   sheets.forEach(s => { const on = s === id; $(s).classList.toggle('on', on); $(s).inert = !on; });
   $('dim').classList.toggle('on', !!id); $('nav').classList.toggle('away', !!id); $('stage').classList.toggle('still', !!id);
@@ -398,9 +398,9 @@ function settings() {
   sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(S.mode === 'test')); sw.onclick = () => { sw.setAttribute('aria-checked', String(S.mode !== 'test')); setTimeout(() => setMode(S.mode === 'test' ? 'live' : 'test'), 260); };
   const wipe = S.mode === 'test' ? el('button', { className: 'row', textContent: 'Delete all test entries' }) : null;
   if (wipe) wipe.onclick = async () => { wipe.disabled = true; const r = await api('clearTest', {}); wipe.disabled = false; if (!r.ok) return toast(SAY[r.error]); if (S.draft && S.draft.mode === 'test') dropDraft(); S.open = false; S.totals = null; sheet(null); paintHome(); paintReveal(); box.sync(true); toast('Test entries deleted.'); };
-  const out = el('button', { className: 'row', textContent: 'Sign out of this phone' }); out.onclick = () => {
+  const out = el('button', { className: 'row', textContent: 'Sign out of this phone' }); out.onclick = async () => {
     if (S.draft) return toast('Finish or discard your unsaved entry first.');
-    X.quit(); ['auth', 'cache.live', 'cache.test', 'mode', 'totals', 'notes', 'seen'].forEach(k => store.set(k, null)); location.reload();
+    out.disabled = true; await Promise.race([X.quit(), wait(1500)]); ['auth', 'cache.live', 'cache.test', 'mode', 'totals', 'notes', 'seen', 'games', 'push'].forEach(k => store.set(k, null)); location.reload();
   };
   $('set').replaceChildren(...[bar('Settings', () => sheet(null)), label, input, ...X.rows(), sw, ...X.trySeasons(), wipe, out].filter(Boolean)); sheet('set');
 }
@@ -419,7 +419,7 @@ function reels(minor, cur, id, max, room) {
   return box_;
 }
 function paintReveal() {
-  const T = S.totals, on = S.open && !!T, any = (c) => T && (T.a[c] + T.b[c] > 0), sums = $('sums'); glass.open = on;
+  const T = S.totals, on = S.open && !!T, any = (c) => T && (T.a[c] + T.b[c] > 0), sums = $('sums'); glass.open = on; $('reveal').classList.toggle('opened', on);
   if (on && !S.rcur) S.rcur = any('USD') && !any('INR') ? 'USD' : 'INR';
   $('rtitle').textContent = on ? 'What we saved\nin 2027' : 'Opens on\n31 December'; $('links').hidden = on; $('halo').hidden = !on;
   $('cur2').hidden = !(on && any('USD') && any('INR')); $('cur2').replaceChildren(S.rcur === 'USD' ? '$ USD' : '₹ INR', svg(I.swap, 16, 18)); $('cur2').setAttribute('aria-label', 'Show ' + (S.rcur === 'USD' ? 'rupees' : 'dollars'));
@@ -651,6 +651,7 @@ function menu() {
 }
 async function start() {
   fit(); glass = new Glass(calm); glass.add($('shape0'), $('still0'), false); glass.add($('shape1'), $('still1'), true);
+  X.arcade(() => glass);
   wire(); sheet(null); fromCache(); box.load();
   if ('serviceWorker' in navigator && !CFG.DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   await Promise.race([Promise.all(['img/mark-body.webp', 'img/mark-shackle.webp', 'img/orbv.webp', 'img/orbp.webp'].map(s => { const i = new Image(); i.src = s; return i.decode().catch(() => {}); }).concat(document.fonts ? document.fonts.load('600 42px "Inter Tight"').catch(() => {}) : [])), wait(1500)]);

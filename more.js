@@ -47,6 +47,9 @@ const X = (() => {
     kiss: (t) => { hiss(t, .1, .09, 1500, 3200, 4); tone(1568, t + .13, .5, .06); tone(2093, t + .22, .7, .05); },
     arrow: (t) => { hiss(t, .4, .1, 900, 3400, 2); [784, 988, 1319].forEach((f, i) => tone(f, t + .45 + i * .09, 1.1, .07)); },
     note: (t, i) => { const f = [523, 587, 659, 784, 880, 1047, 1175, 1319][(i || 0) % 8]; tone(f, t, 1, .08); tone(f * 2, t, .5, .02); },
+    lift: (t) => { const o = tone(262, t, 1.2, .05, 'triangle'); o.frequency.exponentialRampToValueAtTime(784, t + 1.1); },
+    thud: (t) => hiss(t, .5, .1, 900, 160, .6),
+    miss: (t) => { tone(420, t, .09, .1, 'triangle'); tone(300, t + .09, .16, .09, 'triangle'); },
     pop: (t) => { tone(880, t, .16, .08); tone(1320, t + .08, .3, .07); }
   };
   self.snd = (n, ms, arg) => { if (!self.sound || !ac || ac.state !== 'running') return; SND[n](ac.currentTime + (ms || 0) / 1000 + .01, arg); };
@@ -204,14 +207,62 @@ const X = (() => {
   function openNotes() { const l = PB.el('div', { className: 'list' }); PB.S.notes.forEach(([p, d, t]) => l.append(PB.el('div', { className: 'note2' }, PB.el('b', {}, PB.el('span', { className: 'orb ' + (p === 'b' ? 'b' : 'a') }), PB.nameOf(p) + ', ' + Number(d.slice(8)) + ' ' + MONTH[Number(d.slice(5, 7)) - 1]), t))); more('Our notes', l); }
 
   /* ---------- settings ---------- */
-  self.rows = () => [PB.S.v > 1 ? btn('Special days', 'row', special) : null, flip('Sounds', self.sound, () => { self.sound = !self.sound; PB.store.set('sound', self.sound); self.snd('clink'); return self.sound; })].filter(Boolean);
+  self.rows = () => [PB.S.v > 1 ? btn('Special days', 'row', special) : null, btn('Notifications', 'row', alerts), flip('Sounds', self.sound, () => { self.sound = !self.sound; PB.store.set('sound', self.sound); self.snd('clink'); return self.sound; })].filter(Boolean);
   self.trySeasons = () => {
     if (PB.S.mode !== 'test') return []; const c = PB.el('div', { className: 'chips try' });
     for (const [k, t] of [['none', 'Everyday'], ['valentine', 'Valentine’s'], ['ganesh', 'Ganesh'], ['diwali', 'Diwali'], ['christmas', 'Christmas']]) { const b = btn(t, '', () => { self.force = k; PB.sheet(null); PB.go('home'); self.update(); reskin(); self.snd({ ganesh: 'bell', diwali: 'boom', christmas: 'chime', valentine: 'pop' }[k] || 'clink'); }); b.setAttribute('aria-pressed', String(k === self.season)); c.append(b); }
     return [PB.el('span', { className: 'label', textContent: 'Try a season' }), c];
   };
   let told = false; self.old = () => { if (!told) { told = true; PB.toast('New features switch on after the Google update.'); } };
-  self.quit = () => closeAll();
+  self.quit = async () => { closeAll(); try { const r = await navigator.serviceWorker.getRegistration(), s = r && await r.pushManager.getSubscription(); if (s) { await PB.api('push', { person: PB.me() }); await s.unsubscribe(); } } catch (_) {} };
+
+  /* ---------- game scores. Kept on the phone until the Sheet has them, so nothing is lost offline ---------- */
+  const NAMEOF = { hoop: 'Hoop Toss', stack: 'Stack Up', wobble: 'Wobble Tower' };
+  const week = () => { const d = new Date(PB.nowIsh() + 198e5); return new Date(d - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); };
+  const waiting = () => (PB.store.get('games') || []).filter(x => x.wk === week()), keep = (q) => PB.store.set('games', q);
+  const best = (g) => { const s = PB.S.games && PB.S.games.wk === week() ? PB.S.games[g] : { a: 0, b: 0 }, o = { a: s.a, b: s.b }; for (const x of waiting()) if (x.game === g) { if (g === 'wobble') o[x.value]++; else o[x.person] = Math.max(o[x.person], x.value); } return o; };
+  let sending = false;
+  const deliver = async () => { if (sending || PB.S.v < 3) return; sending = true; try { for (let x; (x = waiting()[0]);) { const r = await PB.api('score', x); if (!r.ok && r.error !== 'bad_request') break; keep(waiting().filter(y => y.id !== x.id)); } } finally { sending = false; } mark(); };
+  const mark = () => { const ot = PB.other(), now = ['hoop', 'stack', 'wobble'].map(g => best(g)[ot]).join('-'); $('newscore').hidden = now === '0-0-0' || PB.store.get('board') === week() + now; return week() + now; };
+  self.scores = () => { // called whenever fresh news comes from the Sheet
+    deliver(); mark(); self.checkPush(); const me = PB.me(), ot = PB.other(); if (Games.on() || !PB.S.games) return;
+    for (const g of ['hoop', 'stack']) { const b = best(g), key = week() + g + b[ot]; if (b[me] && b[ot] > b[me] && PB.store.get('passed.' + g) !== key) { PB.store.set('passed.' + g, key); PB.toast(PB.nameOf(ot) + ' is ahead by ' + (b[ot] - b[me]) + ' in ' + NAMEOF[g] + '.'); break; } }
+  };
+  self.arcade = (glass) => Games.setup({
+    glass, me: PB.me, names: () => ({ a: PB.nameOf('a'), b: PB.nameOf('b') }), snd: self.snd, best, sheet: (id) => { if (id === 'board') { PB.store.set('board', mark()); mark(); } PB.sheet(id); },
+    weeks: () => { const g = PB.S.games; if (!g) return { a: 0, b: 0 }; if (g.wk === week()) return g.won; const n = { a: 0, b: 0 }; for (const k in NAMEOF) if (g[k].a !== g[k].b) n[g[k].a > g[k].b ? 'a' : 'b']++; return { a: g.won.a + (n.a > n.b), b: g.won.b + (n.b > n.a) }; },
+    note: () => (PB.S.v < 3 ? 'You’ll see each other’s scores after the Google update.' : 'This week. Fresh start every Monday.'),
+    save: (game, value) => { if (game !== 'wobble' && value <= best(game)[PB.me()]) return; const x = { id: PB.uid(), wk: week(), game, value, person: PB.me() }; keep(waiting().filter(y => game === 'wobble' || y.game !== game).concat(x)); deliver(); },
+    closed: () => { mark(); }
+  });
+
+  /* ---------- notifications ---------- */
+  const KINDS = [['games', 'Games and scores'], ['saves', 'New pearls and notes'], ['nudge', 'Evening nudge if you haven’t saved']];
+  const wants = () => ({ on: false, games: true, saves: true, nudge: false, ...PB.store.get('push') });
+  const bytes = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const tellSheet = (s, w) => { const j = s.toJSON(); return PB.api('push', { person: PB.me(), sub: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, on: { games: w.games, saves: w.saves, nudge: w.nudge } }); };
+  const subscribe = async (w) => {
+    const reg = await navigator.serviceWorker.ready, key = bytes(PB.S.pushKey); let s = await reg.pushManager.getSubscription();
+    if (s && s.options.applicationServerKey && String(new Uint8Array(s.options.applicationServerKey)) !== String(key)) { await s.unsubscribe(); s = null; }
+    s = s || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); const r = await tellSheet(s, w); if (!r.ok) throw r; return s.endpoint;
+  };
+  function alerts() {
+    const el = PB.el, box = $('more'), can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; let w = wants(), busy = false;
+    const say = el('p', { textContent: PB.S.v < 3 ? 'These switch on after the Google update.' : !can ? 'Open Pearlbox from its Home Screen icon to turn these on.' : 'At most two a day. They never show an amount or what a note says.' }); say.style.margin = '0 4px 4px';
+    const list = el('div');
+    const draw = () => {
+      const main = flip('Notifications', w.on, () => w.on); main.disabled = busy || PB.S.v < 3 || !can; main.onclick = toggle; list.replaceChildren(main);
+      if (w.on) for (const [k, t] of KINDS) { const r = flip(t, w[k], () => w[k]); r.disabled = busy; r.onclick = () => change({ ...w, [k]: !w[k] }); list.append(r); }
+    };
+    const change = async (next) => { const old = w; w = next; busy = true; draw(); try { w.end = await subscribe(w); PB.store.set('push', w); } catch (e) { w = old; PB.toast(e && e.error ? PB.say(e.error) : 'That didn’t work. Please try again.'); } busy = false; draw(); };
+    const toggle = async () => {
+      if (busy) return; if (w.on) { busy = true; w = { ...w, on: false }; draw(); try { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); await PB.api('push', { person: PB.me() }); if (s) await s.unsubscribe(); } catch (_) {} PB.store.set('push', w); busy = false; return draw(); }
+      const ok = await Notification.requestPermission(); if (ok !== 'granted') return PB.toast('Notifications are blocked. Allow them for Pearlbox in your phone’s Settings.'); change({ ...w, on: true });
+    };
+    draw(); box.replaceChildren(PB.bar('Notifications', () => PB.sheet(null)), say, list); PB.sheet('more');
+  }
+  /* a phone can quietly change its address, so check now and then that the Sheet still has the right one */
+  self.checkPush = async () => { const w = wants(); if (!w.on || PB.S.v < 3 || !PB.S.pushKey || self.checked) return; self.checked = true; try { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (Notification.permission === 'granted' && (!s || s.endpoint !== w.end)) { w.end = await subscribe(w); PB.store.set('push', w); } } catch (_) {} };
 
   /* ---------- darshan, aarti and visarjan ---------- */
   self.darshan = () => {
@@ -298,7 +349,7 @@ const X = (() => {
   };
 
   /* ---------- open it together: each phone holds only its own pearl ---------- */
-  let U = null; self.duoOn = () => !!U;
+  let U = null; self.duoOn = () => !!U || Games.on();
   self.duo = () => {
     if (U) return; PB.sheet(null); const root = $('duo'), el = PB.el, me = PB.me(), ot = PB.other(), test = PB.S.mode === 'test', on = PB.nameOf(ot); root.hidden = false; root.textContent = ''; $('nav').classList.add('away');
     const st = U = { on: false, here: false, holding: false, go: false, bad: '', v: 0, last: 0, poke: null }, side = {}, say = el('p'), glow = el('div', { id: 'beamx' }), fl = el('div', { id: 'flashx' });

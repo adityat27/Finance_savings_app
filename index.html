@@ -28,6 +28,7 @@
 <link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="icons/start-430x932@3.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3)" href="icons/start-440x956@3.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="games.css">
 </head>
 <body>
 <div id="bg"></div>
@@ -73,6 +74,7 @@
 
 <main id="reveal" class="page" hidden>
 <h1 data-r="0" id="rtitle"></h1>
+<button class="gs" id="scores" aria-label="Scoreboard"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M6.5 3.5H15.5V9A4.5 4.5 0 0 1 6.5 9ZM6.5 5H3.5V6.5A3 3 0 0 0 6.6 9.5M15.5 5H18.5V6.5A3 3 0 0 1 15.4 9.5M11 13.5V16M7.5 18.5H14.5M8.5 18.5Q8.5 16 11 16Q13.5 16 13.5 18.5"/></svg><i id="newscore" hidden></i></button>
 <button class="gs pillbtn" id="notes-b" hidden>Notes</button>
 <button class="gs pillbtn" id="cur2" hidden></button>
 <div data-r="1" class="hero">
@@ -103,6 +105,8 @@
 </div>
 </nav>
 
+<div id="play" hidden></div>
+
 <div id="dim"></div>
 <section id="add" class="sheet gl" role="dialog" aria-label="Add savings">
 <div class="bar"><h2 id="add-title">Add savings</h2><div><button class="gs pillbtn" id="cur" aria-label="Change currency" aria-expanded="false"></button><button class="gs x" id="add-x" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 3L13 13M13 3L3 13"/></svg></button></div></div>
@@ -120,6 +124,7 @@
 
 <section id="set" class="sheet gl" role="dialog" aria-label="Settings"></section>
 <section id="more" class="sheet gl" role="dialog" aria-label="Details"></section>
+<section id="board" class="sheet gl" role="dialog" aria-label="Scoreboard"></section>
 <section id="ask" class="sheet gl" role="dialog" aria-label="Please confirm"></section>
 
 <div id="pill" class="vi" aria-hidden="true"><span>Seal it</span></div>
@@ -163,6 +168,7 @@
 <script src="config.js"></script>
 <script src="glass.js"></script>
 <script src="pals.js"></script>
+<script src="games.js"></script>
 <script src="more.js"></script>
 <script src="app.js"></script>
 </body>
