@@ -224,7 +224,7 @@ const box = {
   /* from the button, one clean toss into the box */
   toss(kind, top) {
     this.clear(); const skin = X.todaySkin(); X.snd('whoosh'); if (!calm()) X.snd('lock', 1230);
-    this.land = () => { this.land = null; this.balls.push({ k: kind, skin, x: 262, y: 286, px: 261.6, py: 281.4, in: false }); this.run(); X.snd('clink', 120); X.cheer(kind); $('fo').style.backgroundImage = ''; };
+    this.land = () => { this.land = null; this.balls.push({ k: kind, skin, x: 262, y: 286, px: 261.6, py: 281.4, in: false }); this.run(); X.snd('pearl_' + kind, 120); X.cheer(kind); $('fo').style.backgroundImage = ''; };
     if (calm()) { this.land(); return; }
     $('fo').className = 'ly orb ' + kind; if (skin) $('fo').style.backgroundImage = 'url(img/p-' + skin + '.webp)';
     const T = 70, UP = 470, DN = 185, ALL = T + UP + DN, at = (ms) => ms / ALL, y = top - st;
@@ -241,7 +241,7 @@ const box = {
     this.clear(); const mine = (S.entries || []).filter(e => e[0] === kind).slice(-n);
     if (calm()) { const { a, b } = S.counts; return this.fill(a, b); }
     this.cycle(0, 700 + n * 110, 1750 + n * 110);
-    const gen = this.gen; for (let i = 0; i < n; i++) setTimeout(() => { if (gen !== this.gen) return; const x = 150 + ((i * 61) % 100); this.balls.push({ k: kind, skin: mine[i] ? X.skinOf(mine[i], i) : null, x, y: 170, px: x - .3, py: 167, in: false }); if (i === 0) { this.run(); X.cheer(kind); } X.snd('clink', 380); }, 330 + i * 110);
+    const gen = this.gen; for (let i = 0; i < n; i++) setTimeout(() => { if (gen !== this.gen) return; const x = 150 + ((i * 61) % 100); this.balls.push({ k: kind, skin: mine[i] ? X.skinOf(mine[i], i) : null, x, y: 170, px: x - .3, py: 167, in: false }); if (i === 0) { this.run(); X.cheer(kind); } X.snd('pearl_' + kind, 380, .7); }, 330 + i * 110);
     this.end(1760 + n * 110);
   },
   takeOut(kind) {
@@ -256,7 +256,7 @@ const box = {
     this.cycle(0, 960, 1950); this.end(1960);
   },
   shake(e) {
-    X.snd('rattle');
+    X.snd('shake');
     const r = $('stage').getBoundingClientRect(), x = e && e.clientX ? (e.clientX - r.left) / scale : 195;
     for (const o of this.balls) { if (!o.in) continue; const f = Math.max(.25, 1 - Math.abs(o.x - x) / 190); o.py = o.y + 5.4 * f; o.px = o.x - (o.x - x) * .012 * f; }
     this.run();
@@ -449,7 +449,7 @@ function fillNum(root, id, on, max, room, size, gap, top) {
   root.append(d);
 }
 async function pressGo() {
-  if (S.open) { X.snd('chime', 1500); return show.play(); }
+  if (S.open) { X.snd('win', 1500); return show.play(); }
   const live = S.mode !== 'test';
   if (live && S.phase !== 'open') { glass.poke(0, .7); const d = daysTo(S.openAt); return toast('Still sealed. It opens in ' + d + (d === 1 ? ' day.' : ' days.')); }
   if (S.v > 1 && !(live && S.opened)) return X.duo();
@@ -460,7 +460,7 @@ async function openBox() {
   const r = await api('reveal', {}); S.busy = false; $('go').disabled = false;
   if (!r.ok) { toast(SAY[r.error] || SAY.bad_request); return false; }
   S.totals = r.totals; S.notes = r.notes || []; S.rcur = null; if (S.mode === 'live') { store.set('totals', r.totals); store.set('notes', S.notes); store.set('seen', true); }
-  box.sync(true); X.snd('chime', 1500); show.play(); return true;
+  box.sync(true); X.snd('win', 1500); show.play(); return true;
 }
 /* On 31 December each phone goes to the opening by itself. Once opened, it shows the result straight away */
 async function openingDay() {

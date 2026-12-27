@@ -26,33 +26,24 @@ const X = (() => {
   self.todaySkin = () => (trying() ? SKIN[self.force] || null : skinOfDay(today()));
   const has = (p, day) => !!PB.S.entries && PB.S.entries.includes(p + day);
 
-  /* ---------- sounds, all made on the phone ---------- */
+  /* ---------- sounds: made for Pearlbox, fetched only when Sounds is on ---------- */
   let ac;
-  const wake = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch (_) {} };
+  const bufs = {}, playing = {}, SOUNDS = ['clink', 'pop', 'kiss', 'open', 'whoosh', 'perfect', 'pearl_a', 'pearl_b', 'hello_a1', 'hello_a2', 'hello_a3', 'hello_b1', 'hello_b2', 'hello_b3', 'miss', 'topple', 'festive', 'win', 'lock', 'bell', 'shake', ...[0, 1, 2, 3].map(i => 'slab' + i), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => 'note' + i)];
+  const ONE = { shake: 1, win: 1, festive: 1, lock: 1, open: 1, perfect: 1 };                       // these never pile up on themselves
+  const load = (n) => bufs[n] = bufs[n] || fetch('snd/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => (bufs[n].ready = b)).catch(() => { delete bufs[n]; });
+  const wake = () => { if (!self.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); SOUNDS.forEach(load); } catch (_) {} };
   addEventListener('pointerdown', wake, true); addEventListener('pointerup', wake, true);
-  const tone = (f, at, len, vol, type) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .004); g.gain.exponentialRampToValueAtTime(.0001, at + len); o.connect(g).connect(ac.destination); o.start(at); o.stop(at + len + .05); return o; };
-  const hiss = (at, len, vol, f0, f1, q) => { const n = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = q || 1; f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + len); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + len * .3); g.gain.exponentialRampToValueAtTime(.0001, at + len); s.connect(f).connect(g).connect(ac.destination); s.start(at); };
-  const SND = {
-    clink: (t) => { const f = rnd(1900, 2500); [1, 2.32, 3.9, 5.4].forEach((m, i) => tone(f * m, t, .5 - i * .1, .09 / (i + 1))); tone(f * .96, t + .11, .3, .035); },
-    rattle: (t) => { for (let i = 0; i < 6; i++) { const f = rnd(1700, 3200); tone(f, t + i * .06 + rnd(0, .03), .22, .04); tone(f * 2.4, t + i * .06, .12, .015); } },
-    lock: (t) => { tone(900, t, .05, .1, 'square'); tone(420, t + .05, .09, .12, 'triangle'); tone(2600, t + .05, .16, .03); },
-    whoosh: (t) => hiss(t, .5, .1, 500, 2200, 1.2),
-    bell: (t) => [[1, .16, 3.4], [2.01, .1, 2.6], [2.41, .07, 2.1], [3.02, .06, 1.6], [4.5, .03, 1], [5.9, .02, .6]].forEach(([m, v, l]) => tone(640 * m, t, l, v)),
-    chime: (t) => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { tone(f, t + i * .13, 1.8, .08); tone(f * 2, t + i * .13, 1.1, .025); }),
-    boom: (t) => { hiss(t, .5, .07, 900, 160, .6); for (let i = 0; i < 5; i++) hiss(t + .2 + i * .06, .07, .03, 3800, 2600, 3); },
-    water: (t) => { hiss(t, 7, .13, 260, 620, .5); for (let i = 0; i < 16; i++) { const o = tone(rnd(320, 700), t + 2 + i * .27, .16, .03); o.frequency.exponentialRampToValueAtTime(rnd(900, 1400), t + 2.15 + i * .27); } },
-    rise: (t) => { const o = tone(196, t, 2.1, .06, 'triangle'); o.frequency.exponentialRampToValueAtTime(784, t + 2); const p = tone(294, t, 2.1, .04); p.frequency.exponentialRampToValueAtTime(1175, t + 2); },
-    jingle: (t) => { const E = 1319, G = 1568, C = 1047, D = 1175, q = .25; [[E, 0], [E, 1], [E, 2], [E, 4], [E, 5], [E, 6], [E, 8], [G, 9], [C, 10], [D, 11.5], [E, 12]].forEach(([f, b]) => { tone(f, t + b * q, .9, .09); tone(f * 2.76, t + b * q, .3, .02); }); for (let i = 0; i < 14; i++) hiss(t + i * q, .09, .035, 7600, 6800, 4); },
-    wind: (t) => hiss(t, 3.2, .1, 300, 900, .8),
-    kiss: (t) => { hiss(t, .1, .09, 1500, 3200, 4); tone(1568, t + .13, .5, .06); tone(2093, t + .22, .7, .05); },
-    arrow: (t) => { hiss(t, .4, .1, 900, 3400, 2); [784, 988, 1319].forEach((f, i) => tone(f, t + .45 + i * .09, 1.1, .07)); },
-    note: (t, i) => { const f = [523, 587, 659, 784, 880, 1047, 1175, 1319][(i || 0) % 8]; tone(f, t, 1, .08); tone(f * 2, t, .5, .02); },
-    lift: (t) => { const o = tone(262, t, 1.2, .05, 'triangle'); o.frequency.exponentialRampToValueAtTime(784, t + 1.1); },
-    thud: (t) => hiss(t, .5, .1, 900, 160, .6),
-    miss: (t) => { tone(420, t, .09, .1, 'triangle'); tone(300, t + .09, .16, .09, 'triangle'); },
-    pop: (t) => { tone(880, t, .16, .08); tone(1320, t + .08, .3, .07); }
+  const start = (n, at, vol) => {
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs[n].ready; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start(Math.max(at, ac.currentTime));
+    if (ONE[n]) { const o = playing[n]; if (o) { try { o.g.gain.setTargetAtTime(0, at, .04); o.s.stop(at + .3); } catch (_) {} } playing[n] = { s, g }; }
   };
-  self.snd = (n, ms, arg) => { if (!self.sound || !ac || ac.state !== 'running') return; SND[n](ac.currentTime + (ms || 0) / 1000 + .01, arg); };
+  self.snd = (n, ms, vol) => {
+    if (!self.sound || !ac) return; const at = ac.currentTime + (ms || 0) / 1000 + .01, b = load(n);
+    if (b.ready) { if (ac.state === 'running') start(n, at, vol || 1); }
+    else b.then(() => { if (bufs[n] && self.sound && ac.currentTime < at + .5) start(n, at, vol || 1); });   // first time only: skip it rather than play it late
+  };
+  let turn = 0;
+  self.hello = (who) => self.snd('hello_' + who + (turn++ % 3 + 1));
 
   /* ---------- decorations ---------- */
   const swag = (root, x0, x1, y, dip, n, draw) => { for (let i = 0; i <= n; i++) { const t = i / n; draw(x0 + (x1 - x0) * t, y + dip * 4 * t * (1 - t), i, root); } };
@@ -154,7 +145,7 @@ const X = (() => {
   const bubble = (text) => { const b = $('bubble'); clearTimeout(bub); b.hidden = true; b.textContent = text; void b.offsetWidth; b.hidden = false; if (talker) place(talker); bub = setTimeout(() => { b.hidden = true; }, 2600); };
   function palsTap(e) {
     if (SKIN[self.season]) return self.scene(self.season);
-    talker = crew.b.g.contains(e.target) ? crew.b : crew.a; if (!PB.calm()) crew.play.hello(talker); self.snd('note', 0, line % 5); self.snd('note', 130, line % 5 + 2);
+    talker = crew.b.g.contains(e.target) ? crew.b : crew.a; if (!PB.calm()) crew.play.hello(talker); self.hello(talker === crew.b ? 'b' : 'a');
     const S = PB.S, d = PB.daysTo(S.phase === 'before' ? S.startAt : S.openAt), me = PB.me(), L = worn === 'nap' ? ['Shh, we’re sleeping.', 'Five more minutes…', 'Dreaming of pearls.'] : ['Hello, you two!', 'We’re guarding the box.', 'No peeking!', d > 1 ? d + ' days to go!' : 'Nearly there!', 'Every pearl counts.', 'High five!'];
     if (worn !== 'nap' && S.phase === 'saving' && S.v > 1 && line === 0 && !has(me, today())) L[0] = 'Saved anything today?';
     bubble(L[line++ % L.length]);
@@ -198,7 +189,7 @@ const X = (() => {
     const add = btn('Add', 'vi big', async () => {
       const v = date.value.split('-').map(Number); if (busy) return; if (!name.value.trim()) return PB.toast('Name the occasion first.'); if (!monthly && (v.length !== 3 || !v[2])) return PB.toast('Pick a date first.');
       busy = true; add.textContent = 'Adding…'; const r = await PB.api('dayAdd', { day: { id, name: name.value.trim(), monthly, m: monthly ? -1 : v[1] - 1, d: monthly ? Number(day.value) : v[2], skin } }); busy = false; add.textContent = 'Add';
-      if (!r.ok) return PB.toast(PB.say(r.error)); self.snd('chime'); special(); PB.toast(monthly ? 'Added. You’ll get this pearl every month.' : 'Added. Pearls saved that day will look like this.');
+      if (!r.ok) return PB.toast(PB.say(r.error)); self.snd('perfect'); special(); PB.toast(monthly ? 'Added. You’ll get this pearl every month.' : 'Added. Pearls saved that day will look like this.');
     });
     more('Add a special day', chips, name, rep, dl, date, day, el('span', { className: 'label', textContent: 'Pearl for that day' }), pick, add);
   }
@@ -207,10 +198,10 @@ const X = (() => {
   function openNotes() { const l = PB.el('div', { className: 'list' }); PB.S.notes.forEach(([p, d, t]) => l.append(PB.el('div', { className: 'note2' }, PB.el('b', {}, PB.el('span', { className: 'orb ' + (p === 'b' ? 'b' : 'a') }), PB.nameOf(p) + ', ' + Number(d.slice(8)) + ' ' + MONTH[Number(d.slice(5, 7)) - 1]), t))); more('Our notes', l); }
 
   /* ---------- settings ---------- */
-  self.rows = () => [PB.S.v > 1 ? btn('Special days', 'row', special) : null, btn('Notifications', 'row', alerts), flip('Sounds', self.sound, () => { self.sound = !self.sound; PB.store.set('sfx', self.sound); self.snd('clink'); return self.sound; })].filter(Boolean);
+  self.rows = () => [PB.S.v > 1 ? btn('Special days', 'row', special) : null, btn('Notifications', 'row', alerts), flip('Sounds', self.sound, () => { self.sound = !self.sound; PB.store.set('sfx', self.sound); if (self.sound) { wake(); self.snd('clink'); } else Object.values(playing).forEach(o => { try { o.s.stop(); } catch (_) {} }); return self.sound; })].filter(Boolean);
   self.trySeasons = () => {
     if (PB.S.mode !== 'test') return []; const c = PB.el('div', { className: 'chips try' });
-    for (const [k, t] of [['none', 'Everyday'], ['valentine', 'Valentine’s'], ['ganesh', 'Ganesh'], ['diwali', 'Diwali'], ['christmas', 'Christmas']]) { const b = btn(t, '', () => { self.force = k; PB.sheet(null); PB.go('home'); self.update(); reskin(); self.snd({ ganesh: 'bell', diwali: 'boom', christmas: 'chime', valentine: 'pop' }[k] || 'clink'); }); b.setAttribute('aria-pressed', String(k === self.season)); c.append(b); }
+    for (const [k, t] of [['none', 'Everyday'], ['valentine', 'Valentine’s'], ['ganesh', 'Ganesh'], ['diwali', 'Diwali'], ['christmas', 'Christmas']]) { const b = btn(t, '', () => { self.force = k; PB.sheet(null); PB.go('home'); self.update(); reskin(); self.snd({ ganesh: 'bell', diwali: 'pop', christmas: 'note4', valentine: 'pop' }[k] || 'clink'); }); b.setAttribute('aria-pressed', String(k === self.season)); c.append(b); }
     return [PB.el('span', { className: 'label', textContent: 'Try a season' }), c];
   };
   let told = false; self.old = () => { if (!told) { told = true; PB.toast('New features switch on after the Google update.'); } };
@@ -277,10 +268,10 @@ const X = (() => {
     const st = D = { t: 0, last: 0, water: 0, petals: Array.from({ length: 34 }, () => ({ x: rnd(0, 390), y: rnd(-500, 700), a: rnd(0, 6), f: rnd(0, 6), r: rnd(5, 9), v: rnd(50, 105), c: ['#ff8a1f', '#ffc12e', '#ff5f8c'][Math.random() * 3 | 0] })), gold: [], ang: null, sink: null };
     cv.width = 780; cv.height = 1688; const c = cv.getContext('2d');
     if (!PB.calm()) m.animate([{ opacity: 0, transform: 'translateY(60px) scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,1.2,.35,1)' });
-    self.snd('bell', 150); self.snd('bell', 950);
+    self.snd('bell', 150); self.snd('bell', 950, .7);
     m.onclick = () => { self.snd('bell'); m.animate([{ transform: 'none' }, { transform: 'rotate(-2.5deg) scale(1.02)' }, { transform: 'rotate(2.5deg) scale(1.02)' }, { transform: 'none' }], { duration: 700, easing: 'ease-in-out' }); st.petals.forEach(p => { if (Math.random() < .6) { p.x = rnd(0, 390); p.y = rnd(-160, 0); } }); };
-    st.aarti = () => { if (st.sink !== null) return; st.ang = 0; h.lastChild.textContent = 'Sukhkarta dukhharta'; for (let i = 0; i < 8; i++) self.snd('bell', i * 760); };
-    st.bye = () => { if (st.sink !== null) return; st.ang = null; st.sink = 0; self.snd('bell'); self.snd('water', 300); acts.style.visibility = 'hidden'; h.lastChild.textContent = 'Pudhchya varshi lavkar ya'; };
+    st.aarti = () => { if (st.sink !== null) return; st.ang = 0; h.lastChild.textContent = 'Sukhkarta dukhharta'; for (let i = 0; i < 8; i++) self.snd('bell', i * 760, .7); };
+    st.bye = () => { if (st.sink !== null) return; st.ang = null; st.sink = 0; self.snd('bell'); acts.style.visibility = 'hidden'; h.lastChild.textContent = 'Pudhchya varshi lavkar ya'; };
     const wave = (y, amp, sp, k, fill) => { c.beginPath(); c.moveTo(-5, 860); for (let x = -5; x <= 395; x += 6) c.lineTo(x, y + Math.sin(x * k + st.t * sp) * amp + Math.sin(x * k * 2.3 - st.t * sp * .7) * amp * .35); c.lineTo(395, 860); c.closePath(); c.fillStyle = fill; c.fill(); };
     const tick = (now) => {
       if (D !== st) return; const gap = st.last ? (now - st.last) / 1000 : 0, dt = Math.min(.05, gap); st.last = now; st.t += dt; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 390, 844);
@@ -307,7 +298,7 @@ const X = (() => {
     const st = D = { t: 0, last: 0, snow: 0, bits: [], fw: [], air: [] }, say = (a, b) => h.replaceChildren(a, el('small', { textContent: b }));
     cv.width = 780; cv.height = 1688; const c = cv.getContext('2d'), later = (ms, f) => setTimeout(() => D === st && f(), ms), hop = (e, d) => !calm && e.animate([{ transform: 'none' }, { transform: 'translateY(-26px) scale(.97,1.04)' }, { transform: 'none' }, { transform: 'scale(1.05,.95)' }, { transform: 'none' }], { duration: 620, delay: d || 0, easing: 'ease-out' });
     const pop = (px, py, n, make) => { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(60, 250); st.bits.push({ x: px, y: py, u: Math.cos(a) * v, v: Math.sin(a) * v - 60, a: rnd(0, 6), f: rnd(0, 6), l: 1, ...make() }); } };
-    const tapPals = (w) => [...w.children].forEach((e, i) => { e.onclick = () => { hop(e); self.snd('note', 0, i ? 5 : 2); const r = e.getBoundingClientRect(), q = $('darshan').getBoundingClientRect(), z = PB.scale(); pop((r.left + r.width / 2 - q.left) / z, (r.top - q.top) / z, 9, () => ({ r: rnd(8, 15), h: 1 })); }; });
+    const tapPals = (w) => [...w.children].forEach((e, i) => { e.onclick = () => { hop(e); self.hello(i ? 'b' : 'a'); const r = e.getBoundingClientRect(), q = $('darshan').getBoundingClientRect(), z = PB.scale(); pop((r.left + r.width / 2 - q.left) / z, (r.top - q.top) / z, 9, () => ({ r: rnd(8, 15), h: 1 })); }; });
     let w, b1, b2, name, hint;
     if (kind === 'valentine') {
       name = 'Happy Valentine’s Day'; hint = 'Tap either of you to say hello';
@@ -316,7 +307,7 @@ const X = (() => {
       inn.append(big, w, cloud);
       const arrow = pic('arrow', 210); arrow.id = 'arrow'; inn.append(arrow);
       b1 = btn('Kiss', '', () => { const [a, b] = w.children; if (!calm) { a.animate([{ transform: 'none' }, { transform: 'translateX(20px) rotate(7deg)', offset: .4 }, { transform: 'translateX(20px) rotate(7deg)', offset: .7 }, { transform: 'none' }], { duration: 1700, easing: 'ease-in-out' }); b.animate([{ transform: 'none' }, { transform: 'translateX(-20px) rotate(-7deg)', offset: .4 }, { transform: 'translateX(-20px) rotate(-7deg)', offset: .7 }, { transform: 'none' }], { duration: 1700, easing: 'ease-in-out' }); } self.snd('kiss', 680); later(680, () => { pop(195, 420, 12, () => ({ r: rnd(8, 20), h: 1 })); say(name, 'Mwah!'); }); });
-      b2 = btn('Cupid’s arrow', '', () => { self.snd('arrow'); arrow.animate([{ opacity: 1, transform: 'translate(-260px,150px) rotate(-22deg)' }, { opacity: 1, transform: 'translate(90px,0) rotate(-22deg)', offset: .36, easing: 'ease-out' }, { opacity: 1, transform: 'translate(90px,0) rotate(-20deg)', offset: .8 }, { opacity: 0, transform: 'translate(90px,0) rotate(-22deg)' }], { duration: 2400, easing: 'cubic-bezier(.5,0,.8,.5)' }); later(860, () => { big.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.13)' }, { transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 700 }); pop(195, 270, 26, () => ({ r: rnd(5, 10), c: ['#f0355f', '#ff7fa8', '#fff'][Math.random() * 3 | 0] })); [...w.children].forEach((e, i) => hop(e, 120 * i)); say(name, 'Right through the heart'); }); });
+      b2 = btn('Cupid’s arrow', '', () => { self.snd('whoosh'); arrow.animate([{ opacity: 1, transform: 'translate(-260px,150px) rotate(-22deg)' }, { opacity: 1, transform: 'translate(90px,0) rotate(-22deg)', offset: .36, easing: 'ease-out' }, { opacity: 1, transform: 'translate(90px,0) rotate(-20deg)', offset: .8 }, { opacity: 0, transform: 'translate(90px,0) rotate(-22deg)' }], { duration: 2400, easing: 'cubic-bezier(.5,0,.8,.5)' }); later(860, () => { big.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.13)' }, { transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 700 }); pop(195, 270, 26, () => ({ r: rnd(5, 10), c: ['#f0355f', '#ff7fa8', '#fff'][Math.random() * 3 | 0] })); [...w.children].forEach((e, i) => hop(e, 120 * i)); say(name, 'Right through the heart'); }); });
       st.air = Array.from({ length: 9 }, () => ({ x: rnd(0, 390), y: rnd(0, 844), a: rnd(0, 6), f: rnd(0, 6), r: rnd(4, 8), v: rnd(28, 60), c: ['#f0355f', '#ff7fa8', '#ffd0df'][Math.random() * 3 | 0] }));
     }
     if (kind === 'christmas') {
@@ -326,8 +317,8 @@ const X = (() => {
       LT.forEach(([lx, ly], i) => { const u = el('u'); u.style.cssText = `left:${lx}%;top:${ly}%;--c:${col[i % 5]};transition-delay:${i * .17}s;animation-delay:${-i * .3}s`; tr.append(u); }); tr.append(el('b'));
       w = pair(kind, .4, 0); w.id = 'heroes'; w.style.width = '372px'; w.lastChild.style.left = 'auto'; w.lastChild.style.right = '0';
       inn.append(sky, hill, tr); put(inn, 'gifts', 141, 566, 108); inn.append(w);
-      b1 = btn('Light the tree', '', () => { const on = tr.classList.toggle('on'); b1.textContent = on ? 'Lights off' : 'Light the tree'; if (on) { self.snd('jingle'); [...w.children].forEach((e, i) => [0, 1000, 2000].forEach(d => hop(e, d + i * 250))); say(name, 'Jingle all the way'); later(2900, () => pop(195, 176, 34, () => ({ r: rnd(1.5, 3.4), g: 1 }))); } else say(name, hint); });
-      b2 = btn('Make it snow', '', () => { st.snow = 5; self.snd('wind'); say(name, 'Bundle up, you two'); });
+      b1 = btn('Light the tree', '', () => { const on = tr.classList.toggle('on'); b1.textContent = on ? 'Lights off' : 'Light the tree'; if (on) { [0, 2, 4, 7].forEach((n, i) => self.snd('note' + n, i * 300, .7)); [...w.children].forEach((e, i) => [0, 1000, 2000].forEach(d => hop(e, d + i * 250))); say(name, 'Jingle all the way'); later(2900, () => pop(195, 176, 34, () => ({ r: rnd(1.5, 3.4), g: 1 }))); } else say(name, hint); });
+      b2 = btn('Make it snow', '', () => { st.snow = 5; say(name, 'Bundle up, you two'); });
       st.air = Array.from({ length: 170 }, (_, i) => ({ x: rnd(0, 390), y: rnd(0, 844), f: rnd(0, 6), r: rnd(1.2, 4.6), v: rnd(26, 70), s: 1, i }));
     }
     if (kind === 'diwali') {
@@ -335,10 +326,10 @@ const X = (() => {
       for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * TAU / 8, d = diya(inn, 195 + Math.cos(a) * 150, 318 + Math.sin(a) * 150, 56, i * .17); d.classList.add('off'); ds.push(d); }
       for (const [lx, lw, k] of [[14, 42, 0], [334, 42, 1]]) { const g = el('div', { className: 'hang lamp' }); g.style.cssText = `left:${lx}px;top:${k ? 112 : 84}px;width:${lw}px;animation-delay:${-k * 1.6}s`; g.append(pic('kandil', lw)); inn.append(g); }
       w = pair(kind, .44, 0); w.id = 'heroes'; w.style.width = '300px'; w.lastChild.style.left = 'auto'; w.lastChild.style.right = '0'; inn.append(w); put(inn, 'sweets', 156, 566, 78);
-      b1 = btn('Light the diyas', '', () => { const off = ds.filter(d => d.classList.contains('off')); if (!off.length) { ds.forEach(d => d.classList.add('off')); root.classList.remove('lit'); b1.textContent = 'Light the diyas'; return say(name, hint); } off.forEach((d, i) => later(i * 260, () => { d.classList.remove('off'); self.snd('note', 0, i); })); later(off.length * 260 + 100, () => { root.classList.add('lit'); b1.textContent = 'Start again'; self.snd('chime'); say(name, 'May it be bright for both of you'); [...w.children].forEach((e, i) => hop(e, i * 160)); }); });
-      b2 = btn('Fireworks', '', () => { const col = ['#ff9d2e', '#ff5d9e', '#9a84ff', '#ffe06a', '#6ff0c0']; for (let i = 0; i < 9; i++) later(i * 300, () => { st.fw.push({ x: rnd(50, 340), y: rnd(100, 330), t: 0, R: rnd(66, 118), a: col[Math.random() * 5 | 0], b: col[Math.random() * 5 | 0], n: 26 }); self.snd('boom'); }); });
+      b1 = btn('Light the diyas', '', () => { const off = ds.filter(d => d.classList.contains('off')); if (!off.length) { ds.forEach(d => d.classList.add('off')); root.classList.remove('lit'); b1.textContent = 'Light the diyas'; return say(name, hint); } off.forEach((d, i) => later(i * 260, () => { d.classList.remove('off'); self.snd('note' + i % 8); })); later(off.length * 260 + 100, () => { root.classList.add('lit'); b1.textContent = 'Start again'; self.snd('festive'); say(name, 'May it be bright for both of you'); [...w.children].forEach((e, i) => hop(e, i * 160)); }); });
+      b2 = btn('Fireworks', '', () => { const col = ['#ff9d2e', '#ff5d9e', '#9a84ff', '#ffe06a', '#6ff0c0']; for (let i = 0; i < 9; i++) later(i * 300, () => { st.fw.push({ x: rnd(50, 340), y: rnd(100, 330), t: 0, R: rnd(66, 118), a: col[Math.random() * 5 | 0], b: col[Math.random() * 5 | 0], n: 26 }); self.snd('pop', 0, .8); }); });
     }
-    say(name, hint); acts.append(b1, b2); tapPals(w); inn.append(cv, h, acts, x); root.append(inn); if (!calm) w.animate([{ opacity: 0, transform: 'translateY(40px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.2,1.3,.35,1)', fill: 'backwards' }); self.snd({ valentine: 'kiss', christmas: 'chime', diwali: 'note' }[kind], 200);
+    say(name, hint); acts.append(b1, b2); tapPals(w); inn.append(cv, h, acts, x); root.append(inn); if (!calm) w.animate([{ opacity: 0, transform: 'translateY(40px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.2,1.3,.35,1)', fill: 'backwards' }); self.snd({ valentine: 'kiss', christmas: 'note4', diwali: 'note2' }[kind], 200);
     const tick = (now) => {
       if (D !== st) return; const dt = Math.min(.05, st.last ? (now - st.last) / 1000 : 0); st.last = now; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 390, 844); st.snow = Math.max(0, st.snow - dt); const gust = Math.min(1, st.snow);
       if (!calm) for (const p of st.air) { if (p.s && p.i > 28 && !gust) continue; p.f += dt * 1.6; p.a += dt; p.y += p.v * dt * (1 + gust * 3); p.x += Math.sin(p.f) * 16 * dt + gust * 150 * dt; if (p.y > 864) { p.y = -20; p.x = rnd(-120, 390); } if (p.x > 400) p.x = -10; if (p.s) { c.globalAlpha = .92; c.fillStyle = '#fff'; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); c.globalAlpha = 1; } else petal(c, p); }
@@ -365,7 +356,7 @@ const X = (() => {
     (async () => { // tell the Sheet about this pearl and ask about the other one
       while (U === st && !st.go) {
         const sent = st.on, r = document.hidden ? null : await PB.send({ action: 'hold', mode: PB.S.mode, pass: PB.S.auth.pass, device: PB.S.auth.device, person: me, on: sent }); if (U !== st) break;
-        if (r && r.ok) { st.bad = ''; if (r.partner.holding && !st.holding) self.snd('pop'); st.here = r.partner.here; st.holding = r.partner.holding; if (r.together) { st.go = true; st.on = true; st.here = st.holding = true; self.snd('rise'); } words(); } else if (r) { st.bad = PB.say(r.error) + (r.error === 'offline' || r.error === 'slow' ? ' Trying again…' : ''); words(); }
+        if (r && r.ok) { st.bad = ''; if (r.partner.holding && !st.holding) self.snd('pop'); st.here = r.partner.here; st.holding = r.partner.holding; if (r.together) { st.go = true; st.on = true; st.here = st.holding = true; self.snd('open'); } words(); } else if (r) { st.bad = PB.say(r.error) + (r.error === 'offline' || r.error === 'slow' ? ' Trying again…' : ''); words(); }
         if (!st.go && st.on === sent) await Promise.race([PB.wait(r && !r.ok ? 2500 : st.on ? 350 : 1100), new Promise(f => { st.poke = f; })]); st.poke = null;
       }
       document.removeEventListener('visibilitychange', hidden);

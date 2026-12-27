@@ -81,7 +81,7 @@ const Games = (() => {
     if (!chase.firstChild) { chase.innerHTML = `<img src="img/pal_${ot}.webp" alt=""><span></span><u><i></i></u>`; }
     chase.querySelector('span').textContent = done ? 'You’re ahead!' : goal ? goal - score + 1 + ' to pass ' + A.names()[ot] : 'Set the first score';
     chase.querySelector('i').style.transform = `scaleX(${goal ? clamp(score / (goal + 1)) : 0})`;
-    if (done && !chase.classList.contains('won') && goal) { chase.classList.add('won'); A.snd('chime'); burst(195, 150, 34, SPARK, 260); say('In the lead!', 195, 214, 30, '#ffe59a'); }
+    if (done && !chase.classList.contains('won') && goal) { chase.classList.add('won'); A.snd('win'); burst(195, 150, 34, SPARK, 260); say('In the lead!', 195, 214, 30, '#ffe59a'); }
   }
   const hint = (t) => { tip.textContent = t || ''; show(tip, !!t); };
   const crown = '<svg class="crown" width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M2 5.2L6.4 8.6L11 2L15.6 8.6L20 5.2L18.3 15.5H3.7Z" fill="#ffc83d" stroke="#e59a12" stroke-width="1.3"/></svg>';
@@ -111,11 +111,11 @@ const Games = (() => {
         S.vy += 1750 * dt; const was = body; p.y += S.vy * dt; if (S.push) p.x += S.push * dt; const now = p.y - 56 * p.s;
         if (!S.done && was < S.hy && now >= S.hy) {
           S.done = true; const d = p.x - S.hx, q = Math.abs(d) / S.shrink; S.push = 0;
-          if (q < 34) { const clean = q < 13; S.streak = clean ? S.streak + 1 : 0; const pts = clean ? 1 + Math.min(4, S.streak) : 1; S.score += pts; bump(S.score); chasing('hoop', S.score); S.ripple = 1; S.tv += d * .06; ripple(S.hx, S.hy, 60 * S.shrink, clean ? '#ffe59a' : '#fff'); burst(S.hx, S.hy, clean ? 26 : 10, SPARK); say(clean ? (S.streak > 1 ? 'Swish ×' + S.streak : 'Swish!') : 'In!', S.hx, S.hy - 66, clean ? 30 : 24, clean ? '#ffe59a' : '#fff'); A.snd('note', 0, Math.min(7, S.streak)); if (clean) A.snd('note', 90, Math.min(7, S.streak + 2)); S.in_ = true; if (!clean) p.x = S.hx + clamp(d, -20, 20); }
+          if (q < 34) { const clean = q < 13; S.streak = clean ? S.streak + 1 : 0; const pts = clean ? 1 + Math.min(4, S.streak) : 1; S.score += pts; bump(S.score); chasing('hoop', S.score); S.ripple = 1; S.tv += d * .06; ripple(S.hx, S.hy, 60 * S.shrink, clean ? '#ffe59a' : '#fff'); burst(S.hx, S.hy, clean ? 26 : 10, SPARK); say(clean ? (S.streak > 1 ? 'Swish ×' + S.streak : 'Swish!') : 'In!', S.hx, S.hy - 66, clean ? 30 : 24, clean ? '#ffe59a' : '#fff'); A.snd('note' + Math.min(7, S.streak)); S.in_ = true; if (!clean) p.x = S.hx + clamp(d, -20, 20); }
           else if (q < 78) { S.in_ = false; S.vy = -430; S.push = Math.sign(d) * 150; S.tv += Math.sign(d) * 5; S.ripple = .7; A.snd('clink'); say('Clonk!', S.hx + Math.sign(d) * 30, S.hy - 60, 24); }
           else S.in_ = false;
         }
-        if (B && !S.bdone && was < B.y && now >= B.y) { S.bdone = true; if (S.in_ && Math.abs(p.x - B.x) < 36) { B.hit = true; S.score += 5; bump(S.score); chasing('hoop', S.score); ripple(B.x, B.y, 60, '#ff9ccb'); burst(B.x, B.y, 36, ['#ff9ccb', '#fff', '#ffe59a'], 240); say('Double! +5', B.x, B.y - 50, 30, '#ffc1e0'); A.snd('chime'); } }
+        if (B && !S.bdone && was < B.y && now >= B.y) { S.bdone = true; if (S.in_ && Math.abs(p.x - B.x) < 36) { B.hit = true; S.score += 5; bump(S.score); chasing('hoop', S.score); ripple(B.x, B.y, 60, '#ff9ccb'); burst(B.x, B.y, 36, ['#ff9ccb', '#fff', '#ffe59a'], 240); say('Double! +5', B.x, B.y - 50, 30, '#ffc1e0'); A.snd('perfect'); } }
         if (p.y > 800) { S.push = 0; if (S.in_) { burst(p.x, 780, 8, ['#fff'], 120); next(); } else { say('Missed', clamp(p.x, 70, 320), 740, 22); miss(); } }
       }
       if (S.ball) { S.ball.v -= 260 * dt; S.ball.y += S.ball.v * dt; balloon(c1, S.ball.x, S.ball.y, Math.sin(S.t * 3) * 6); if (S.ball.y < -30) S.ball = null; }
@@ -146,9 +146,9 @@ const Games = (() => {
       const m = S.m; if (!m || m.drop || S.over || S.dead || Math.abs(m.x - 195) > 185) return; hint(''); m.drop = .001; };
     const placed = () => {
       const m = S.m, T = top(), d = m.x - T.x, w = m.w - Math.abs(d), i = S.list.length; S.m = null;
-      if (w < 9) { S.dead = true; S.bits.push({ x: m.x, y: yOf(i), w: m.w, c: m.c, u: Math.sign(d) * 50, v: 40, r: 0, s: Math.sign(d) * 1.8 }); S.fell = true; P.fall(p); S.pv = -260; A.snd('thud'); const old = A.best('stack')[me]; A.save('stack', S.score); setTimeout(() => G === S && finish({ game: 'stack', title: S.score > old && old ? 'New best: ' + S.score : S.score + (S.score === 1 ? ' point' : ' points'), text: verdict('stack', S.score) }), 1000); return; }
-      if (Math.abs(d) <= 5) { S.run++; const grow = S.run >= 3 ? 10 : 0; S.list.push({ x: T.x, w: Math.min(168, m.w + grow), c: m.c, d: 1 }); S.score += 2; ripple(T.x, yOf(i), m.w / 2, '#ffe59a'); burst(T.x, yOf(i), 18, SPARK); say(S.run > 1 ? 'Perfect ×' + S.run : 'Perfect!', T.x, yOf(i) - 84, 28, '#ffe59a'); A.snd('note', 0, Math.min(7, S.run)); A.snd('note', 80, Math.min(7, S.run + 2)); }
-      else { S.run = 0; const x = T.x + d / 2, side = Math.sign(d); S.list.push({ x, w, c: m.c, d: 1 }); S.bits.push({ x: x + side * (w + Math.abs(d)) / 2, y: yOf(i), w: Math.abs(d), c: m.c, u: side * 70, v: -30, r: 0, s: side * 3 }); S.score += 1; A.snd('clink'); }
+      if (w < 9) { S.dead = true; S.bits.push({ x: m.x, y: yOf(i), w: m.w, c: m.c, u: Math.sign(d) * 50, v: 40, r: 0, s: Math.sign(d) * 1.8 }); S.fell = true; P.fall(p); S.pv = -260; A.snd('miss'); const old = A.best('stack')[me]; A.save('stack', S.score); setTimeout(() => G === S && finish({ game: 'stack', title: S.score > old && old ? 'New best: ' + S.score : S.score + (S.score === 1 ? ' point' : ' points'), text: verdict('stack', S.score) }), 1000); return; }
+      if (Math.abs(d) <= 5) { S.run++; const grow = S.run >= 3 ? 10 : 0; S.list.push({ x: T.x, w: Math.min(168, m.w + grow), c: m.c, d: 1 }); S.score += 2; ripple(T.x, yOf(i), m.w / 2, '#ffe59a'); burst(T.x, yOf(i), 18, SPARK); say(S.run > 1 ? 'Perfect ×' + S.run : 'Perfect!', T.x, yOf(i) - 84, 28, '#ffe59a'); A.snd('perfect'); }
+      else { S.run = 0; const x = T.x + d / 2, side = Math.sign(d); S.list.push({ x, w, c: m.c, d: 1 }); S.bits.push({ x: x + side * (w + Math.abs(d)) / 2, y: yOf(i), w: Math.abs(d), c: m.c, u: side * 70, v: -30, r: 0, s: side * 3 }); S.score += 1; A.snd('slab' + (i - 1) % 4); }
       bump(S.score); chasing('stack', S.score); spawn();
     };
     S.frame = (dt) => {
@@ -192,14 +192,14 @@ const Games = (() => {
     const topY = () => { const h = heights(); return BASE - h[h.length - 1] + S.cam; };
     S.tap = () => { if (S.state !== 'carry' || M[S.turn].up < 1) return; hint(''); S.state = 'drop'; S.hold.y = S.hy; S.hold.v = 60; S.hold.x = S.hx; M[S.turn].kick = 1; A.snd('whoosh'); };
     const topple = (from, dir) => {
-      S.state = 'down'; S.shake = 1; A.snd('thud'); A.snd('rattle', 120); const hs = heights(), H = hs[hs.length - 1]; S.list.splice(from).forEach((q, i) => { const h = hs[from + i], b = at(h, H); S.free.push({ ...q, sx: 195 + q.x + b.dx, sy: BASE - h + S.cam, r: b.r, u: dir * (50 + h * .55 + rnd(0, 40)), v: -rnd(20, 90), s: dir * rnd(1.2, 3.4) }); });
+      S.state = 'down'; S.shake = 1; A.snd('topple'); const hs = heights(), H = hs[hs.length - 1]; S.list.splice(from).forEach((q, i) => { const h = hs[from + i], b = at(h, H); S.free.push({ ...q, sx: 195 + q.x + b.dx, sy: BASE - h + S.cam, r: b.r, u: dir * (50 + h * .55 + rnd(0, 40)), v: -rnd(20, 90), s: dir * rnd(1.2, 3.4) }); });
       const lose = S.turn, win = other(lose); S.next = lose; A.save('wobble', win); S.win = win; const tall = S.n; burst(HOME[win][0], 520, 24, SPARK);
       setTimeout(() => G === S && finish({ game: 'wobble', title: (win === A.me() ? 'You win' : A.names()[win] + ' wins') + ' this one', text: (lose === A.me() ? 'You' : A.names()[lose]) + ' knocked it over at ' + tall + (tall === 1 ? ' piece.' : ' pieces.') + ' Loser starts.', unit: 'wins', again: 'Rematch' }), 1350);
     };
     const land = () => {
       const q = S.hold, hs = heights(), H = hs[hs.length - 1], b = at(H, H), T = S.list[S.list.length - 1]; q.x = q.x - 195 - b.dx; const d = q.x - T.x, lim = (KIND[T.k].w + KIND[q.k].w) / 2; S.hold = null; S.n++;
       if (Math.abs(d) > lim) { S.free.push({ ...q, sx: 195 + q.x + b.dx, sy: S.py, r: 0, u: Math.sign(d) * 40, v: 260, s: Math.sign(d) * 2 }); S.list.push(q); S.list.pop(); topple(S.list.length, Math.sign(d)); return; }
-      S.list.push(q); bump(S.n); S.lv += clamp(d / 60, -1, 1) * .2 + rnd(-.03, .03); A.snd('clink'); if (Math.abs(d) < 6) { say('Steady!', 195, S.py - 70, 28, '#ffe59a'); ripple(195 + q.x + b.dx, S.py, 60, '#ffe59a'); A.snd('note', 0, 5); burst(195 + q.x, S.py, 14, SPARK); S.lv *= .3; S.lean *= .6; }
+      S.list.push(q); bump(S.n); S.lv += clamp(d / 60, -1, 1) * .2 + rnd(-.03, .03); if (Math.abs(d) >= 6) A.snd('slab' + (S.n + 3) % 4); else { say('Steady!', 195, S.py - 70, 28, '#ffe59a'); ripple(195 + q.x + b.dx, S.py, 60, '#ffe59a'); A.snd('perfect'); burst(195 + q.x, S.py, 14, SPARK); S.lv *= .3; S.lean *= .6; }
       S.state = 'settle'; S.st = 0;
     };
     S.frame = (dt) => {
@@ -250,11 +250,11 @@ const Games = (() => {
   const page = (on) => { $('nav').classList.toggle('away', !on); const list = [...document.querySelectorAll('#reveal>h1,#reveal .hero>.sh,#go,#sums>*,#reveal>button,#together' + (A.glass().slow || A.glass().list[0].dead ? ',#still0' : ''))]; list.forEach((e, i) => { e.getAnimations().filter(a => a.id === 'game').forEach(a => a.cancel()); const y = e.tagName === 'H1' || e.parentNode.id === 'reveal' && e.tagName === 'BUTTON' ? -26 : 34, k = on ? [{ opacity: 0, translate: '0 ' + y + 'px' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 ' + y + 'px' }]; const a = e.animate(k, { duration: on ? 560 : 420, delay: on ? 120 + i * 35 : i * 22, easing: EASE, fill: 'both' }); a.id = 'game'; if (on) a.onfinish = () => a.cancel(); }); };
 
   async function toHoop() {
-    busy = true; root.hidden = false; root.className = 'light'; bg.style.cssText = ''; page(false); A.snd('lift'); G = null; crew = null; run();
+    busy = true; root.hidden = false; root.className = 'light'; bg.style.cssText = ''; page(false); A.snd('open'); G = null; crew = null; run();
     const s = take(0, [195, 246, 310, 200, 1]), z = HU / (100 / (1.24 * 1.035)); root.classList.add('in1');
     // two hoops turn towards each other and become one
     await tween(1150, (e, k) => { s.m = clamp(io(clamp(k / .82))); const m = io(clamp((k - .16) / .84)); s.cv.style.transform = `translate(0,${m * 294}px) scale(${1 + (z - 1) * m + Math.sin(k * Math.PI) * .1})`; }, (k) => k);
-    A.snd('chime'); start('hoop'); const S = G, p = crew[0], fr = S.frame; hint(''); show(hud, false); ripple(195, 540, 66, '#fff'); burst(195, 540, 22, SPARK); S.phase = 0;
+    start('hoop'); const S = G, p = crew[0], fr = S.frame; hint(''); show(hud, false); ripple(195, 540, 66, '#fff'); burst(195, 540, 22, SPARK); S.phase = 0;
     p.y = -90; let u = 0; S.state = 'enter'; S.frame = (dt) => { u = Math.min(1, u + dt / .8); p.y = mix(-90, TOPY, out(u)); S.phase = 0; const st = S.state; S.state = 'back'; S.b0 = -9; fr(dt); S.state = st; p.y = mix(-90, TOPY, out(u)); if (u === 1) { S.frame = fr; S.state = 'hang'; } };
     tick(0); s.cv.style.opacity = 0; rest(true); await wait(520); show(hud, true); hint(HINT.hoop); await wait(300); busy = false;
   }
@@ -262,7 +262,7 @@ const Games = (() => {
   /* the Together card opens to fill the screen, the rod stands up, and its glass splits into two little towers */
   const PICK = [['stack', 'Stack Up', 356, [['slab', 'v', 0], ['slab', 'p', 0], ['slab', 'v', 0], ['slab', 'p', 0]]], ['wobble', 'Wobble Tower', 662, [['slab', 'v', 0], ['disc', 'p', 6], ['tall', 'v', -5], ['ring', 'p', 7]]]];
   async function toPick() {
-    busy = true; root.hidden = false; root.className = 'dark'; delete root.dataset.game; G = null; crew = null; page(false); const t = $('together'); t.getAnimations().filter(a => a.id === 'game').forEach(a => a.cancel()); A.snd('lift'); run();
+    busy = true; root.hidden = false; root.className = 'dark'; delete root.dataset.game; G = null; crew = null; page(false); const t = $('together'); t.getAnimations().filter(a => a.id === 'game').forEach(a => a.cancel()); A.snd('open'); run();
     const st = inn.offsetTop, H = root.offsetHeight; bg.animate([{ clipPath: `inset(${528 + st}px 20px ${H - 722 - st}px 20px round 32px)` }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: 760, easing: EASE, fill: 'both' });
     const s = take(1, [290, 592, 160, 132, 2]), D = { t: 0, a: 0, glow: 0 }; root.classList.add('in1');
     await tween(1060, (e, k) => { s.m = io(clamp((k - .05) / .85)); const m = io(clamp(k / .9)); s.cv.style.transform = `translate(${-95 * m}px,${-200 * m - Math.sin(m * Math.PI) * 26}px) scale(${mix(.5, .98, m)})`; }, (k) => k);
@@ -270,7 +270,7 @@ const Games = (() => {
     const parts = PICK.flatMap(([id, , base, list], g) => { let h = 0; return list.map(([k, c, dx], i) => { const kh = KIND[k].h, y = base - h - kh / 2; h += kh; return { k, c, id, g, i, x: 195 + dx, y, x0: 195, y0: 392 + rnd(-40, 40), t: -(i * .09 + g * .05), r: rnd(-2.4, 2.4) }; }); }); D.parts = parts;
     D.frame = (dt) => {
       D.t += dt; stars(c1, D.t, 0); D.glow = Math.max(0, D.glow - dt * 2); if (D.glow) { const g = c1.createRadialGradient(195, 392, 4, 195, 392, 190); g.addColorStop(0, `rgba(255,255,255,${D.glow})`); g.addColorStop(.4, `rgba(255,190,232,${D.glow * .5})`); g.addColorStop(1, 'rgba(255,190,232,0)'); c1.fillStyle = g; c1.fillRect(0, 150, 390, 480); }
-      for (const q of parts) { q.t += dt / .62; const u = clamp(q.t); if (u <= 0) continue; const e = q.fly ? 0 : out(u), x = mix(q.x0, q.x, e), y = mix(q.y0, q.y, e) - Math.sin(e * Math.PI) * 26, wob = q.g ? Math.sin(D.t * 2.1) * .05 * (q.i + .4) * clamp(D.t - 1) : 0; if (u === 1 && !q.hit) { q.hit = true; A.snd('clink', 0); } c1.save(); c1.translate(x + wob * 60, y); c1.scale(q.gone === undefined ? 1 : q.gone, q.gone === undefined ? 1 : q.gone); piece(c1, q, 0, 0, q.r * (1 - e) + wob, q.gone === undefined ? 1 : q.gone); c1.restore(); }
+      for (const q of parts) { q.t += dt / .62; const u = clamp(q.t); if (u <= 0) continue; const e = q.fly ? 0 : out(u), x = mix(q.x0, q.x, e), y = mix(q.y0, q.y, e) - Math.sin(e * Math.PI) * 26, wob = q.g ? Math.sin(D.t * 2.1) * .05 * (q.i + .4) * clamp(D.t - 1) : 0; if (u === 1 && !q.hit) { q.hit = true; A.snd('clink'); } c1.save(); c1.translate(x + wob * 60, y); c1.scale(q.gone === undefined ? 1 : q.gone, q.gone === undefined ? 1 : q.gone); piece(c1, q, 0, 0, q.r * (1 - e) + wob, q.gone === undefined ? 1 : q.gone); c1.restore(); }
     };
     D.glow = 1; G = D; burst(195, 392, 40, SPARK, 300); s.cv.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '1.25 .7' }], { duration: 190, fill: 'both', easing: 'ease-in' }).id = 'game';
     const box = $('gpick'); box.textContent = ''; PICK.forEach(([id, name, base]) => { const b = el('button', 'pick1', name); b.style.top = base - 190 + 'px'; b.onclick = () => !busy && choose(id, D); box.append(b); });

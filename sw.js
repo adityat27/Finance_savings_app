@@ -1,6 +1,6 @@
 // Lets Pearlbox open quickly and without internet. It always asks GitHub for a newer version first.
 // Savings requests go straight to Google and are never stored here.
-const CACHE = 'pearlbox-5';
+const CACHE = 'pearlbox-6';
 const FILES = ['./', 'index.html', 'style.css', 'games.css', 'config.js', 'glass.js', 'pals.js', 'games.js', 'more.js', 'app.js', 'manifest.webmanifest',
   'fonts/inter-tight-latin-wght-normal.woff2', 'fonts/inter-tight-latin-ext-wght-normal.woff2',
   ...['arrow', 'box', 'box_t', 'diya', 'ganesh', 'gifts', 'halo', 'kandil', 'leaf', 'lid', 'links', 'lock', 'mari-o', 'mari-y', 'mark-body', 'mark-shackle', 'orbp', 'orbv', 'p-diya', 'p-gold', 'p-heart', 'p-modak', 'p-moon', 'p-snow', 'p-star', 'shack', 'snowcap', 'stack', 'sweets', 'tree', 'pal_a', 'g-discp', 'g-discv', 'g-hoopp', 'g-hoopv', 'g-pebp', 'g-pebv', 'g-ringp', 'g-ringv', 'g-slabp', 'g-slabv', 'g-tallp', 'g-tallv', 'pal_b', 'w-antler', 'w-bangle', 'w-beads', 'w-bowr', 'w-fo', 'w-fw', 'w-muff', 'w-nap', 'w-nose', 'w-rose', 'w-santa', 'w-scarfg', 'w-scarfr', 'w-tailg', 'w-tailr', 'w-tie', 'w-tikka', 'w-tilak', 'w-topi', 'w-turban', 'w-veil'].map(n => 'img/' + n + '.webp'), 'icons/icon-192.png'];
@@ -14,7 +14,7 @@ self.addEventListener('fetch', (e) => {
     const fresh = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; });
     if (!old) return fresh;
     e.waitUntil(fresh.catch(() => {}));
-    if (/\.(webp|png|woff2)$/.test(u.pathname)) return old;                                   // pictures: instant, refreshed behind the scenes
+    if (/\.(webp|png|woff2|mp3)$/.test(u.pathname)) return old;                                   // pictures and sounds: instant, refreshed behind the scenes
     return Promise.race([fresh.catch(() => old), new Promise(r => setTimeout(() => r(old), 2500))]); // code: newest, unless the connection is slow
   })());
 });
