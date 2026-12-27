@@ -589,7 +589,7 @@ function hello(step, message) {
 }
 
 /* ---------- opening animation ---------- */
-const white = (on) => { $('white').classList.toggle('off', !on); const c = on ? '#ffffff' : '#d3cffc'; document.querySelector('meta[name=theme-color]').content = c; document.body.style.background = c; }; // the strip behind the clock follows along
+const white = (on) => $('white').classList.toggle('off', !on); // the strip behind the clock stays lavender always: iPhone keeps whichever colour it sees first
 function logo() { // the stack, resting above the first-launch screens
   $('splash').hidden = false; $('splash').style.pointerEvents = 'none'; $('mark').style.cssText = 'transform:translateY(-218px) scale(.62)'; white(false);
 }
