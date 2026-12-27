@@ -68,7 +68,7 @@ async function send(body) {
   } catch (_) { return { ok: false, error: stop.signal.aborted ? 'slow' : 'offline' }; } finally { clearTimeout(timer); }
 }
 async function api(action, data) {
-  const n = ++reqNo, mode = S.mode, body = { action, mode, pass: S.auth.pass, device: S.auth.device, ...data };
+  const n = ++reqNo, mode = S.mode, body = { action, mode, pass: S.auth.pass, device: S.auth.device, person: S.auth.person, ...data };
   let r = await send(body);
   if (!r.ok && (r.error === 'busy' || r.error === 'server')) { await wait(1200); r = await send(body); } // safe: every change carries its own id
   if (r.ok && n > applied && mode === S.mode) { applied = n; take(r); }
@@ -77,12 +77,12 @@ async function api(action, data) {
 function take(r) {
   if (r.device && r.device !== S.auth.device) { S.auth.device = r.device; if (S.auth.pass) store.set('auth', S.auth); }
   S.phase = r.phase; S.counts = r.counts; S.names = r.names; S.skew = r.now - Date.now(); S.startAt = r.startAt; S.openAt = r.openAt;
-  S.v = r.v || 1; S.entries = r.entries || null; S.days = r.days || []; S.opened = !!r.opened; S.games = r.games || null; S.pushKey = r.pushKey || ''; if (r.aloneAt) S.aloneAt = r.aloneAt;
-  store.set('cache.' + S.mode, { phase: S.phase, counts: S.counts, names: S.names, v: S.v, entries: S.entries, days: S.days, games: S.games });
+  S.v = r.v || 1; S.entries = r.entries || null; S.days = r.days || []; S.opened = !!r.opened; S.games = r.games || null; S.mine = r.mine || null; S.tiles = r.tiles || null; S.pushKey = r.pushKey || ''; if (r.aloneAt) S.aloneAt = r.aloneAt;
+  store.set('cache.' + S.mode, { phase: S.phase, counts: S.counts, names: S.names, v: S.v, entries: S.entries, days: S.days, games: S.games, mine: S.mine, tiles: S.tiles });
   if (r.pendingSaved && S.draft) { dropDraft(); toast('Your last entry was saved after all.'); }
   paintHome(); paintReveal();
 }
-function fromCache() { const c = store.get('cache.' + S.mode); S.counts = c ? c.counts : { a: 0, b: 0 }; S.entries = c && c.entries || null; S.days = c && c.days || []; if (c) { S.phase = c.phase; S.names = c.names; S.v = c.v || 1; S.games = c.games || null; } }
+function fromCache() { const c = store.get('cache.' + S.mode); S.counts = c ? c.counts : { a: 0, b: 0 }; S.entries = c && c.entries || null; S.days = c && c.days || []; if (c) { S.phase = c.phase; S.names = c.names; S.v = c.v || 1; S.games = c.games || null; } S.mine = c && c.mine || null; S.tiles = c && c.tiles || null; }
 async function refresh(quietly) {
   if (!S.auth.person || S.busy) return;
   const r = await api('state', S.draft && S.draft.mode === S.mode ? { pendingId: S.draft.id } : {});
@@ -295,7 +295,7 @@ function paintHome() {
     c.firstChild.style.cssText = 'width:44px;height:44px;flex:none'; c.lastChild.style.minWidth = 0; c.lastChild.lastChild.style.cssText += ';margin-top:8px;height:14px';
     c.setAttribute('aria-label', nameOf(p) + (phase === 'open' ? '' : ', total hidden until 31 December')); if (S.v > 1) c.firstChild.append(X.tick(p)); c.onclick = () => { tease(c); if (S.v > 1) X.days(); }; cards.append(c);
   }
-  $('unsure').hidden = !(S.draft && S.draft.mode === S.mode);
+  $('unsure').hidden = !(S.draft && S.draft.mode === S.mode); Grid.paint();
 }
 function go(tab) {
   if (tab === 'add') return openAdd();
@@ -358,12 +358,12 @@ async function seal() {
   S.draft = { id: old ? old.id : uid(), rev: old ? old.rev + (same ? 0 : 1) : 1, mode: S.mode, person: old ? old.person : me(), amount, currency: S.cur, note };
   store.set('draft', S.draft); // kept only until the Sheet confirms, so nothing is lost if the app closes
   const top = holdAt(); hold(true, top);
-  const { id, rev, person, currency } = S.draft, [r] = await Promise.all([api('add', { id, rev, person, currency, amount, note }), wait(calm() ? 0 : 430)]);
+  const { id, rev, person, currency } = S.draft, before = S.mine, [r] = await Promise.all([api('add', { id, rev, person, currency, amount, note }), wait(calm() ? 0 : 430)]);
   S.busy = false; lock(false);
   if (r.ok) {
     dropDraft(); S.amt = ''; $('note-in').value = '';
     (hold.a || []).forEach(a => a.cancel()); $('held').style.opacity = 0;
-    sheet(null); tabs('home'); paintHome(); box.toss(person, top + 29); quiet('Saved and sealed until 31 December'); X.saved(person, !!note);
+    sheet(null); tabs('home'); paintHome(); box.toss(person, top + 29); quiet('Saved and sealed until 31 December'); X.saved(person, !!note); if (currency === 'INR' && person === me()) Grid.saved(before);
     setTimeout(() => { $('seal').style.opacity = 1; $('amount').textContent = ''; S.step = 'type'; }, 650); setTimeout(() => box.sync(), 2300);
     return;
   }
@@ -602,7 +602,7 @@ function enterHome() {
   const g = calm() || !home ? null : new Cash($('cash'));
   if (!g || g.dead) { $('home').hidden = !home; white(false); S0.hidden = true; return box.pour(); }
   // the notes play first; Home waits behind them, already painted
-  const nav = $('nav'), pals = $('pals'), sat = pals.style.display !== 'none', n = S.counts.a + S.counts.b, L = Cash.T0 + box.pourTime(n) / 1000, page = fromHello ? [.80, .78, .99] : [1, 1, 1];
+  const nav = $('nav'), pals = $('pals'), sat = pals.style.display !== 'none', seat = X.season === 'christmas' ? 232 : 238, n = S.counts.a + S.counts.b, L = Cash.T0 + box.pourTime(n) / 1000, page = fromHello ? [.80, .78, .99] : [1, 1, 1];
   $('home').hidden = nav.hidden = true; box.hold = true; box.balls = []; box.paint(); S0.hidden = false; S0.style.pointerEvents = 'auto';
   let t = 0, last = 0, fast = 1, met = 0, woke = false, q = Math.min(2, Math.max(1.5, devicePixelRatio || 2)) * scale, ema = 14, lag = 0; const cv = $('cash');
   const size = () => { cv.width = Math.round(390 * q); cv.height = Math.round(844 * q); };
@@ -622,7 +622,7 @@ function enterHome() {
     if (raw < 200 && ++lag > 4) { ema = ema * .85 + raw * .15; if (ema > 21 && q > 1.1 * scale) { q *= .8; ema = 15; lag = 0; size(); } } // a slower phone gets fewer pixels, never fewer frames
     if (!met && t >= Cash.T0) { t = Cash.T0; meet(now); }
     if (sat && !woke && t > L + .01) { woke = true; X.seat(); pals.style.opacity = ''; pals.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130 }); }
-    const s = Cash.pose(t, L, sat ? undefined : null), k = fromHello ? 1 : Math.min(1, Math.max(0, (t - Cash.T0) / .5)); s.page = page.map((v, i) => v + ([.80, .78, .99][i] - v) * k); g.draw(s);
+    const s = Cash.pose(t, L, sat ? { a: [250, seat], b: [302, seat] } : null), k = fromHello ? 1 : Math.min(1, Math.max(0, (t - Cash.T0) / .5)); s.page = page.map((v, i) => v + ([.80, .78, .99][i] - v) * k); g.draw(s);
     if (t < s.end && S.tab === 'home') requestAnimationFrame(frame); else done();
   };
   S0.onpointerdown = () => { fast = 2.6; }; size(); g.draw({ ...Cash.pose(0, L), page });
@@ -677,6 +677,7 @@ async function start() {
     m.animate([{ transform: 'none' }, { transform: m.style.transform }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }); $('hello').animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 340, fill: 'backwards', easing: 'cubic-bezier(.2,.9,.3,1)' });
   });
 }
+Grid.attach({ S, store, me, other, nameOf, calm, scale: () => scale, snd: (...a) => X.snd(...a) });
 X.attach({ S, box, show, store, el, bar, sheet, go, toast, api, send, refresh, uid, wait, paintHome, openBox, nameOf, me, other, calm, nowIsh, daysTo, scale: () => scale, say: (e) => SAY[e] || SAY.bad_request });
 if (CFG.TESTING) window.PB = { S, box, show, get glass() { return glass; } };
 start();

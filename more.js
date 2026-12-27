@@ -63,13 +63,13 @@ const X = (() => {
   const sleepy = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
   let worn = '';
   function dress(s) {
-    const L = $('lidx'), F = $('floor'), P = $('pals'), look = s === 'none' && sleepy() ? 'nap' : s; worn = look; L.textContent = F.textContent = ''; document.querySelectorAll('#idolwrap .lamp').forEach(e => e.remove()); $('idol').hidden = s !== 'ganesh'; P.style.display = s === 'ganesh' ? 'none' : '';
+    const L = $('lidx'), F = $('floor'), P = $('pals'), look = s === 'none' && sleepy() ? 'nap' : s; worn = look; L.textContent = F.textContent = $('under').textContent = ''; document.querySelectorAll('#idolwrap .lamp').forEach(e => e.remove()); $('idol').hidden = s !== 'ganesh'; P.style.display = s === 'ganesh' ? 'none' : '';
     settle(look);
     if (s === 'ganesh') { swag(L, 50, 195, 274, 20, 11, flower(18)); swag(L, 195, 340, 274, 20, 11, flower(18)); string(L, 46, 276, 7, 18); string(L, 344, 276, 7, 18); }
     if (s === 'valentine') swag(L, 50, 340, 276, 26, 10, (x, y, i, r) => put(r, 'p-heart', x - 8, y - 8, 16, `transform:rotate(${(i - 5) * -5}deg)`));
     if (s === 'diwali') {
-      const r = rangoli(); r.id = 'fr'; F.append(r); for (const [x, y, w, h] of [[322, 88, 42, 0], [266, 92, 33, 1]]) { const h0 = document.createElement('div'); h0.className = 'hang lamp'; h0.style.cssText = `left:${x}px;top:${y}px;width:${w}px;animation-delay:${-h * 1.3}s`; h0.append(pic('kandil', w)); $('idolwrap').append(h0); }
-      [[62, 540, 54], [128, 560, 62], [262, 560, 62], [328, 540, 54]].forEach(([x, y, w], i) => diya(F, x, y, w, i * .23)); put(F, 'sweets', 158, 552, 74); diya(L, 78, 238, 42, .3); diya(L, 124, 240, 42, .6);
+      const r = rangoli(); r.id = 'fr'; $('under').append(r); for (const [x, y, w, h] of [[323, 106, 42, 0], [262, 98, 33, 1]]) { const h0 = document.createElement('div'); h0.className = 'hang lamp'; h0.style.cssText = `left:${x}px;top:${y}px;width:${w}px;animation-delay:${-h * 1.3}s`; h0.append(pic('kandil', w)); $('idolwrap').append(h0); }
+      [[36, 545, 50], [104, 573, 58], [286, 573, 58], [354, 545, 50]].forEach(([x, y, w], i) => diya(F, x, y, w, i * .23)); put(F, 'sweets', 160, 560, 70); diya(L, 78, 238, 42, .3); diya(L, 124, 240, 42, .6);
     }
     if (s === 'christmas') put(L, 'snowcap', 30, 233, 330);
   }
@@ -78,8 +78,8 @@ const X = (() => {
     const s = seasonNow(), key = JSON.stringify(PB.S.days), B = PB.box;
     if (s !== self.season) {
       self.season = s; document.documentElement.dataset.season = s; cancelAnimationFrame(raf); raf = 0; bursts = []; jets = []; last = 0; ['back', 'front'].forEach(ctx); dress(s);
-      ps = Array.from({ length: { ganesh: 24, christmas: 24, valentine: 7, diwali: 16 }[s] || 0 }, () => born(true));
-      if (ps.length && !PB.calm()) raf = requestAnimationFrame(air);
+      ps = Array.from({ length: { ganesh: 24, christmas: 36, valentine: 7, diwali: 16 }[s] || 0 }, () => born(true));
+      bank.h = null; if (ps.length && !PB.calm()) raf = requestAnimationFrame(air); else if (s === 'christmas') { lay(true); drift(ctx('back'), ctx('front'), 0); }
     } else if (s === 'none' && (worn === 'nap') !== sleepy()) dress(s);
     if (daysKey !== null && key !== daysKey && PB.S.ready && !B.land && PB.S.entries && B.balls.length === PB.S.entries.length) setTimeout(reskin, 60);
     daysKey = key;
@@ -107,10 +107,35 @@ const X = (() => {
   function fire(c, b) { const e = 1 - Math.pow(1 - b.t, 3); c.lineCap = 'round'; for (let i = 0; i < b.n; i++) for (const q of [1, .58]) { const a = i / b.n * TAU + (q < 1 ? .14 : 0), r = b.R * e * q, r0 = r * (.55 + .4 * b.t); c.globalAlpha = (1 - b.t) ** 1.2; c.strokeStyle = q < 1 ? b.b : b.a; c.lineWidth = 3 * (1 - b.t) + .6; c.beginPath(); c.moveTo(b.x + Math.cos(a) * r0, b.y + Math.sin(a) * r0 + b.t * b.t * 16); c.lineTo(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r + b.t * b.t * 18); c.stroke(); } c.globalAlpha = 1; }
   let jets = [];
   function anar(c, dt) { for (const x of [16, 374]) for (let i = 0; i < 2; i++) jets.push({ x, y: 606, u: rnd(-30, 30), v: rnd(-235, -130), l: 1 }); jets = jets.filter(p => (p.l -= dt / 1.05) > 0); for (const p of jets) { p.v += 230 * dt; p.x += p.u * dt; p.y += p.v * dt; c.globalAlpha = Math.min(1, p.l * 1.5); c.fillStyle = p.l > .6 ? '#fff3b8' : '#ffae2e'; c.beginPath(); c.arc(p.x, p.y, .8 + p.l * 1.5, 0, TAU); c.fill(); } c.globalAlpha = 1; }
+  /* the bank of snow the box stands in. Flakes land on it and it grows; every day of Christmas week it is deeper */
+  const GR = 578, NS = 131, bank = { h: null, goal: null, cv: null, back: null, age: 0, moved: 0 };
+  const depth = () => { const d = new Date(PB.nowIsh()), x = d.getMonth() === 11 ? d.getDate() - 20 + d.getHours() / 24 : 5; return .5 + .5 * Math.max(0, Math.min(1, x / 5)); };
+  const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+  function lay(full) {
+    const k = depth(); bank.goal = Array.from({ length: NS }, (_, i) => { const x = i * 3; return k * (33 + 36 * bump(x, 22, 46) + 42 * bump(x, 372, 48) + 13 * bump(x, 112, 34) + 8 * bump(x, 250, 40) + 2.5 * Math.sin(x / 17)); });
+    bank.h = bank.goal.map(v => v * (full ? 1 : .30)); bank.moved = 9; bank.age = 0;
+    if (!bank.cv) for (const n of ['cv', 'back']) { bank[n] = document.createElement('canvas'); bank[n].width = 780; bank[n].height = 520; }
+  }
+  const top = (x) => GR - bank.h[Math.max(0, Math.min(NS - 1, Math.round(x / 3)))];
+  const land = (p) => { const c = p.x / 3; for (let i = Math.max(0, c - 8 | 0); i < Math.min(NS, c + 9); i++) if (bank.h[i] < bank.goal[i]) bank.h[i] += p.r * 1.25 * Math.exp(-((i - c) ** 2) / 12); bank.moved++; };
+  /* drawn only when it has changed, then reused */
+  function plough() {
+    const h = bank.h, s = h.slice(); for (let i = 0; i < NS; i++) h[i] += .16 * ((s[Math.max(0, i - 1)] + s[Math.min(NS - 1, i + 1)]) / 2 - h[i]);
+    const crest = (c, f) => { c.beginPath(); c.moveTo(-9, 250); c.lineTo(-9, f(0) - 450); for (let i = 0; i < NS - 1; i++) { const y0 = f(i) - 450, y1 = f(i + 1) - 450; c.quadraticCurveTo(i * 3, y0, i * 3 + 1.5, (y0 + y1) / 2); } c.lineTo(400, f(NS - 1) - 450); c.lineTo(400, 250); c.closePath(); };
+    const sheet = (cv, layers) => { const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 390, 260); for (const [f, a, b, sh] of layers) { const g = c.createLinearGradient(0, 60, 0, 240); g.addColorStop(0, a); g.addColorStop(.42, b); g.addColorStop(1, 'rgba(226,221,255,0)'); c.save(); c.shadowColor = sh; c.shadowBlur = 22; c.shadowOffsetY = -5; c.fillStyle = g; crest(c, f); c.fill(); c.restore(); } };
+    sheet(bank.back, [[(i) => GR - 12 - h[i] * .86 - 6 * Math.sin(i / 11 + 2), '#f7f5ff', '#e6e1fe', 'rgba(104,88,206,.22)']]);
+    sheet(bank.cv, [[(i) => GR - h[i], '#ffffff', '#f6f3ff', 'rgba(84,66,196,.40)'], [(i) => GR + 22 - h[NS - 1 - i] * .34 - 3 * Math.sin(i / 8), '#ffffff', '#f3f0ff', 'rgba(104,88,206,.20)']]);
+    const c = bank.cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = '#fff'; bank.moved = 0;
+  }
+  const drift = (B, F, dt) => {
+    if (!bank.h) lay(false); bank.age += dt; let short = 0; for (let i = 0; i < NS; i++) if (bank.h[i] < bank.goal[i]) { bank.h[i] += bank.goal[i] * dt * .012; short++; }
+    if (bank.moved > 8 || (short && bank.age > .22)) { bank.age = 0; plough(); }
+    B.drawImage(bank.back, 0, 450, 390, 260); F.drawImage(bank.cv, 0, 450, 390, 260);
+  };
   function air(now) {
     raf = 0; if (self.season === 'none' || $('home').hidden || document.hidden) { last = 0; if (self.season !== 'none') raf = requestAnimationFrame(air); return; }
-    const dt = Math.min(.05, last ? (now - last) / 1000 : 0); last = now; const B = ctx('back'), F = ctx('front');
-    ps = ps.map(p => { p.y += p.v * dt; p.f += dt * 1.6; p.a += dt * .9; p.x += Math.sin(p.f) * 14 * dt; return p.y > 864 || p.y < -24 ? born() : p; });
+    const dt = Math.min(.05, last ? (now - last) / 1000 : 0); last = now; const B = ctx('back'), F = ctx('front'), xmas = self.season === 'christmas'; if (xmas) drift(B, F, dt);
+    ps = ps.map(p => { p.y += p.v * dt; p.f += dt * 1.6; p.a += dt * .9; p.x += Math.sin(p.f) * 14 * dt; if (xmas && p.y > top(p.x) + 2) { land(p); return born(); } return p.y > 864 || p.y < -24 ? born() : p; });
     if (self.season === 'diwali') { burst(B, dt, now); anar(F, dt); } for (const p of ps) drawP(p.z ? F : B, p);
     raf = requestAnimationFrame(air);
   }
@@ -129,7 +154,7 @@ const X = (() => {
   let crew = null, seen = 0;
   const shift = (id) => { const t = getComputedStyle($(id)).transform; return t && t !== 'none' ? new DOMMatrixReadOnly(t).m42 : 0; };
   const show = () => { const { a, b } = crew, up = a.float < 1 || b.float < 1 ? shift('float') + shift('palwrap') : 0; a.paint(-up * (1 - a.float)); b.paint(-up * (1 - b.float)); if (talker && !$('bubble').hidden) place(talker); };
-  const away = () => $('home').hidden || document.hidden || !$('darshan').hidden || !$('duo').hidden || !$('show').hidden || $('stage').classList.contains('still') || self.season === 'ganesh';
+  const away = () => $('home').hidden || document.hidden || !$('darshan').hidden || !$('duo').hidden || !$('g365').hidden || !$('show').hidden || $('stage').classList.contains('still') || self.season === 'ganesh';
   function live(now) { // rests while anything else is on screen, and runs at half speed when they are only sitting about
     if (away()) { seen = 0; return void setTimeout(() => requestAnimationFrame(live), 300); }
     const gap = seen ? now - seen : 28; if (gap >= 28 || crew.play.moving()) { const dt = Math.min(.05, gap / 1000); seen = now; crew.play.tick(dt); crew.a.step(dt); crew.b.step(dt); show(); }

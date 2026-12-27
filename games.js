@@ -167,7 +167,7 @@ const Games = (() => {
     return S;
   }
   const SKY = Array.from({ length: 32 }, () => ({ x: rnd(0, 390), y: rnd(0, 844), r: rnd(.6, 2), f: rnd(0, 6), z: rnd(.08, .3) }));
-  const stars = (c, t, cam) => { c.fillStyle = '#fff'; for (const s of SKY) { if (detail && s.r < 1.2) continue; c.globalAlpha = .25 + .45 * Math.abs(Math.sin(t * .9 + s.f)); c.beginPath(); c.arc(s.x, (s.y + cam * s.z) % 844, s.r, 0, TAU); c.fill(); } c.globalAlpha = 1; };
+  const stars = (c, t, cam) => { c.fillStyle = '#fff'; for (const s of SKY) { if (detail && s.r < 1.2) continue; c.globalAlpha = .25 + .45 * Math.abs(Math.sin(t * .9 + s.f)); c.beginPath(); const dx = (s.x + t * (3 + s.r * 5) + Math.sin(t * .5 + s.f) * 7 + 20) % 430 - 20, dy = ((s.y + cam * s.z - t * (5 + s.r * 7) + Math.cos(t * .4 + s.f) * 6) % 844 + 844) % 844; c.arc(dx, dy, s.r, 0, TAU); c.fill(); } c.globalAlpha = 1; };
 
   /* ================= Wobble Tower: one phone, turn by turn ================= */
   const WK = .36, WU = 187 * WK;
