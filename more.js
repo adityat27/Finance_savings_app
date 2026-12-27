@@ -8,8 +8,8 @@ const X = (() => {
   const SKIN = { valentine: 'heart', ganesh: 'modak', diwali: 'diya', christmas: 'snow' };
   const FIXED = [['Valentine’s week', '7 to 14 February', 'heart'], ['Ganesh Chaturthi', '4 to 14 September', 'modak'], ['Diwali', '27 to 31 October', 'diya'], ['Christmas', '20 to 26 December', 'snow']];
   const NAMES = { gold: 'Gold', heart: 'Heart', star: 'Star', moon: 'Moon' };
-  const self = { skins: ['gold', 'heart', 'star', 'moon', 'modak', 'diya', 'snow'], season: null, force: null, sound: true };
-  self.attach = (o) => { PB = o; self.sound = PB.store.get('sound') !== false; $('pals').onclick = palsTap; $('pals').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); palsTap(e); } }; $('idol').onclick = () => self.darshan(); $('notes-b').onclick = openNotes; $('note-in').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); }; };
+  const self = { skins: ['gold', 'heart', 'star', 'moon', 'modak', 'diya', 'snow'], season: null, force: null, sound: false };
+  self.attach = (o) => { PB = o; self.sound = PB.store.get('sfx') === true; $('pals').onclick = palsTap; $('pals').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); palsTap(e); } }; $('idol').onclick = () => self.darshan(); $('notes-b').onclick = openNotes; $('note-in').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); }; };
   const btn = (text, cls, fn) => { const b = PB.el('button', { className: cls, textContent: text }); b.onclick = fn; return b; };
   const flip = (text, on, fn) => { const r = PB.el('button', { className: 'row' }, PB.el('span', { textContent: text }), PB.el('span', { className: 'sw' })); r.setAttribute('role', 'switch'); r.setAttribute('aria-checked', String(on)); r.onclick = () => r.setAttribute('aria-checked', String(fn())); return r; };
 
@@ -207,7 +207,7 @@ const X = (() => {
   function openNotes() { const l = PB.el('div', { className: 'list' }); PB.S.notes.forEach(([p, d, t]) => l.append(PB.el('div', { className: 'note2' }, PB.el('b', {}, PB.el('span', { className: 'orb ' + (p === 'b' ? 'b' : 'a') }), PB.nameOf(p) + ', ' + Number(d.slice(8)) + ' ' + MONTH[Number(d.slice(5, 7)) - 1]), t))); more('Our notes', l); }
 
   /* ---------- settings ---------- */
-  self.rows = () => [PB.S.v > 1 ? btn('Special days', 'row', special) : null, btn('Notifications', 'row', alerts), flip('Sounds', self.sound, () => { self.sound = !self.sound; PB.store.set('sound', self.sound); self.snd('clink'); return self.sound; })].filter(Boolean);
+  self.rows = () => [PB.S.v > 1 ? btn('Special days', 'row', special) : null, btn('Notifications', 'row', alerts), flip('Sounds', self.sound, () => { self.sound = !self.sound; PB.store.set('sfx', self.sound); self.snd('clink'); return self.sound; })].filter(Boolean);
   self.trySeasons = () => {
     if (PB.S.mode !== 'test') return []; const c = PB.el('div', { className: 'chips try' });
     for (const [k, t] of [['none', 'Everyday'], ['valentine', 'Valentine’s'], ['ganesh', 'Ganesh'], ['diwali', 'Diwali'], ['christmas', 'Christmas']]) { const b = btn(t, '', () => { self.force = k; PB.sheet(null); PB.go('home'); self.update(); reskin(); self.snd({ ganesh: 'bell', diwali: 'boom', christmas: 'chime', valentine: 'pop' }[k] || 'clink'); }); b.setAttribute('aria-pressed', String(k === self.season)); c.append(b); }

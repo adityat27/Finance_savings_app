@@ -28,8 +28,9 @@ const nowIsh = () => Date.now() + S.skew;
 let scale = 1, st = 0;
 function fit() {
   const w = innerWidth, h = innerHeight;
-  if (document.activeElement && document.activeElement.tagName === 'INPUT' && w === fit.w) return; // keyboard
-  fit.w = w;
+  if (document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && w === fit.w) return; // keyboard
+  if (fit.h && w === fit.w && h < fit.h * .8) return; // the keyboard is still sliding away, so this height is not the real one
+  fit.w = w; fit.h = h;
   const probe = el('div'); probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)'; document.body.append(probe);
   const safe = parseFloat(getComputedStyle(probe).paddingTop) || 0; probe.remove();
   // With the standard iPhone status bar the app starts below it, so the 48px left for it in the design is not needed
@@ -39,6 +40,12 @@ function fit() {
   const s = $('stage').style; s.height = h / scale + 'px'; s.transform = 'translateX(' + (w - 390 * scale) / 2 + 'px) scale(' + scale + ')';
   document.documentElement.style.setProperty('--st', st + 'px');
 }
+/* iPhone sometimes reports the wrong height for a moment, or never says that it changed. Look again, and never leave the bottom bar off the screen */
+function settle() {
+  if (document.hidden) return; if (innerWidth !== fit.w || innerHeight !== fit.h) fit();
+  const n = $('nav'); if (n.classList.contains('away') && !document.querySelector('.sheet.on') && $('darshan').hidden && $('duo').hidden && !Games.on()) n.classList.remove('away');
+}
+const settleSoon = () => [60, 350, 900, 1800].forEach(ms => setTimeout(settle, ms));
 
 /* ---------- talking to the Google Sheet ---------- */
 const SAY = {
@@ -639,7 +646,8 @@ function wire() {
   document.addEventListener('focusin', () => { if (typing()) { room(); ['stage', 'bg'].forEach(n => $(n).classList.add('typing')); } }); document.addEventListener('focusout', () => setTimeout(() => ['stage', 'bg'].forEach(n => $(n).classList.toggle('typing', typing())), 280));
   const still = () => { if (typing()) return; for (const n of [document.scrollingElement, document.body, $('stage')]) if (n && (n.scrollTop || n.scrollLeft)) { n.scrollTop = 0; n.scrollLeft = 0; } if (scrollX || scrollY) scrollTo(0, 0); };
   document.addEventListener('scroll', still, true); document.addEventListener('focusout', () => setTimeout(still, 60));
-  addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+  addEventListener('resize', () => { fit(); settleSoon(); }); addEventListener('orientationchange', () => { fit.h = 0; settleSoon(); }); addEventListener('pageshow', settleSoon); addEventListener('focusout', settleSoon); document.addEventListener('visibilitychange', () => { if (!document.hidden) { fit(); settleSoon(); } });
+  if (window.visualViewport) visualViewport.addEventListener('resize', settleSoon); setInterval(settle, 1500);
   let away = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { away = Date.now(); glass.stop(); } else { if (S.tab === 'reveal' && S.ready) glass.start(); paintHomeIfReady(); if (Date.now() - away > 15000) refresh(true); } });
   setInterval(() => { if (document.hidden || !S.ready || S.busy) return; paintHomeIfReady(); if (S.mode === 'live' && ((S.phase === 'saving' && nowIsh() >= S.openAt) || (S.phase === 'before' && nowIsh() >= S.startAt))) refresh(true); }, 30000);
   setInterval(() => { if (!document.hidden && S.ready && !$('dim').classList.contains('on')) refresh(true); }, 120000);
