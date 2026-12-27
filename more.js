@@ -33,8 +33,9 @@ const X = (() => {
   const load = (n) => bufs[n] = bufs[n] || fetch('snd/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => (bufs[n].ready = b)).catch(() => { delete bufs[n]; });
   const wake = () => { if (!self.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); SOUNDS.forEach(load); } catch (_) {} };
   addEventListener('pointerdown', wake, true); addEventListener('pointerup', wake, true);
+  const LEVEL = .36, SOFT = { win: .75, festive: .75, topple: .8, shake: .8, bell: .8, lock: .85, hello: .8, open: .85 }; // half as loud as the files; the long ones softer still
   const start = (n, at, vol) => {
-    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs[n].ready; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start(Math.max(at, ac.currentTime));
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs[n].ready; g.gain.value = vol * LEVEL * (SOFT[n.split('_')[0]] || 1); s.connect(g).connect(ac.destination); s.start(Math.max(at, ac.currentTime));
     if (ONE[n]) { const o = playing[n]; if (o) { try { o.g.gain.setTargetAtTime(0, at, .04); o.s.stop(at + .3); } catch (_) {} } playing[n] = { s, g }; }
   };
   self.snd = (n, ms, vol) => {
